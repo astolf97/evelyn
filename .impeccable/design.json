@@ -237,6 +237,11 @@
     "role": "neutral",
     "displayName": "Linea forte",
     "canonical": "rgba(150,190,230,.22)"
+   },
+   "holo-sheen": {
+    "role": "neutral",
+    "displayName": "Riflesso olografico",
+    "canonical": "rgba(200,235,255,.08)"
    }
   },
   "typographyMeta": {
@@ -259,6 +264,18 @@
    "caption": {
     "displayName": "Caption",
     "purpose": "Attività, sintesi della squadra, dettagli."
+   },
+   "display-sm": {
+    "displayName": "Display piccolo",
+    "purpose": "Numeri degli angoli del reattore e dei pannelli stretti."
+   },
+   "micro": {
+    "displayName": "Micro",
+    "purpose": "Etichette degli angoli del reattore, maiuscolo spaziato."
+   },
+   "small": {
+    "displayName": "Small",
+    "purpose": "Elenchi dei pannelli e testo del verdetto."
    }
   },
   "shadows": [
@@ -413,6 +430,11 @@
     "name": "The Light Not Shadow Rule",
     "body": "Niente ombre portate su pannelli o pulsanti: la gerarchia si fa con la luce (bagliore, accento) e con il colore della superficie. L'unica ombra è quella delle finestre sopra la pagina.",
     "section": "elevation"
+   },
+   {
+    "name": "The Short Scale Rule",
+    "body": "Nella plancia esistono solo queste otto dimensioni (.62, .7, .8, .86, 1, 1.12, 1.25, 1.4rem): una dimensione nuova si aggiunge qui prima di usarla.",
+    "section": "typography"
    }
   ],
   "dos": [

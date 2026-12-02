@@ -18,12 +18,19 @@ colors:
   text-faint: "#5f7489"
   line: "rgba(150,190,230,.13)"
   line-strong: "rgba(150,190,230,.22)"
+  holo-sheen: "rgba(200,235,255,.08)"
 typography:
   display:
     fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
     fontSize: "1.4rem"
     fontWeight: 600
     lineHeight: 1.1
+    fontFeature: "tnum"
+  display-sm:
+    fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.05
     fontFeature: "tnum"
   title:
     fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
@@ -36,17 +43,29 @@ typography:
     fontSize: "0.7rem"
     fontWeight: 600
     letterSpacing: "0.16em"
+  micro:
+    fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.62rem"
+    fontWeight: 600
+    letterSpacing: "0.18em"
   body:
     fontFamily: "IBM Plex Sans, Segoe UI, system-ui, -apple-system, Roboto, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.55
+  small:
+    fontFamily: "IBM Plex Sans, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.86rem"
+    fontWeight: 400
+    lineHeight: 1.38
   caption:
     fontFamily: "IBM Plex Sans, Segoe UI, system-ui, sans-serif"
     fontSize: "0.8rem"
     fontWeight: 400
     lineHeight: 1.38
 rounded:
+  xs: "2px"
+  tag: "6px"
   sm: "10px"
   md: "12px"
   lg: "14px"
@@ -159,11 +178,16 @@ Notte profonda e luce fredda: il colore esiste solo dove c'è un segnale.
 **Character:** Chakra Petch ha gli angoli tagliati da strumento di bordo e porta numeri, nomi ed etichette; IBM Plex Sans è chiaro e calmo e porta le frasi di Evelyn e tutto il testo da leggere.
 
 ### Hierarchy
-- **Display** (600, 1.4rem, 1.1): numeri principali dei pannelli e degli angoli del reattore (1.3rem lì), cifre tabellari a rulli.
+- **Display** (600, 1.4rem, 1.1): numeri principali dei pannelli, cifre tabellari a rulli.
+- **Display piccolo** (600, 1.25rem, 1.05): numeri degli angoli del reattore e dei pannelli sotto i 400px.
 - **Title** (600, 1.12rem, 1.1, spaziatura .06em): nome di Evelyn nell'intestazione, titoli delle finestre.
-- **Label** (600, .7rem, spaziatura .16em, maiuscolo): intestazioni dei pannelli e etichette degli angoli del reattore («SMS / MIN», «IN CODA»).
+- **Label** (600, .7rem, spaziatura .16em, maiuscolo): intestazioni dei pannelli, nomi degli strumenti usati.
+- **Micro** (600, .62rem, spaziatura .18em, maiuscolo): etichette degli angoli del reattore («SMS / MIN», «IN CODA»).
 - **Body** (400, 1rem, 1.55): risposte di Evelyn, sottotitoli sotto il reattore (1.02rem), conversazione.
+- **Small** (400, .86rem, 1.38): elenchi dei pannelli (da guardare, nomi della squadra), testo del verdetto.
 - **Caption** (400, .8rem, 1.38): righe di attività, sintesi della squadra, dettagli sotto i numeri.
+
+**The Short Scale Rule.** Nella plancia esistono solo queste otto dimensioni (.62, .7, .8, .86, 1, 1.12, 1.25, 1.4rem): una dimensione nuova si aggiunge qui prima di usarla.
 
 ### Named Rules
 **The Numbers Speak Petch Rule.** Ogni numero di telemetria è in Chakra Petch con cifre tabellari e cambia scorrendo a rulli; la prosa non usa mai Chakra Petch.
@@ -181,6 +205,8 @@ Una colonna sul telefono, tre colonne sul PC.
 
 La profondità è luce, non ombra. Le superfici sono vetro scuro su nero, separate da bordi sottili e da un gradiente verticale appena più chiaro in alto. Gli elementi luminosi (barre, nodi, raggi, punti di stato) hanno un bagliore del loro colore: in questo mondo il bagliore è il materiale, non un abbellimento. Il reattore ha una vera profondità: si inclina in 3D seguendo il telefono o il mouse (fino a ±9°) e gli angoli con i numeri galleggiano davanti (translateZ 44px), la sfera a metà (22px).
 
+Sopra il reattore c'è un **riflesso olografico** (rgba(200,235,255,.08)) che si sposta con l'inclinazione, e righe olografiche ferme a passo di 4px.
+
 ### Shadow Vocabulary
 - **Bagliore di stato** (`box-shadow: 0 0 8px <colore di segnale>`): punti di stato, servizi attivi.
 - **Bagliore d'accento** (`box-shadow: 0 0 22px -4px <accento>`): sfera piccola mentre Evelyn ascolta o pensa.
@@ -191,7 +217,7 @@ La profondità è luce, non ombra. Le superfici sono vetro scuro su nero, separa
 
 ## Shapes
 
-Angoli morbidi per i contenitori, cerchi per tutto ciò che è vivo. Pannelli a 14px con due angoli a squadra luminosi (in alto a sinistra e in basso a destra, 12px, linea d'accento), schede a 18px, finestre a 22px, pulsanti-icona e campi a 12px, pillole (999px) per domande rapide, chip e barra di scrittura. Nel reattore e negli avatar tutto è cerchio o arco: anelli, nodi dei paesi, agenti in orbita. Gli angoli del reattore hanno parentesi a L come un mirino.
+Angoli morbidi per i contenitori, cerchi per tutto ciò che è vivo. Barre dei grafici con la cima a 2px, evidenziazioni del testo a 6px. Pannelli a 14px con due angoli a squadra luminosi (in alto a sinistra e in basso a destra, 12px, linea d'accento), schede a 18px, finestre a 22px, pulsanti-icona e campi a 12px, pillole (999px) per domande rapide, chip e barra di scrittura. Nel reattore e negli avatar tutto è cerchio o arco: anelli, nodi dei paesi, agenti in orbita. Gli angoli del reattore hanno parentesi a L come un mirino.
 
 ## Components
 
@@ -224,6 +250,9 @@ Ogni cifra scorre verticalmente fino al valore nuovo (1s, decelerazione morbida,
 - **Barra di scrittura:** pillola su pannello rialzato con bordo linea forte; dentro allegato, campo, microfono (colore dello stato) e invio pieno.
 - **Focus:** il bordo diventa d'accento.
 - **Campi nelle finestre:** fondo scuro rgba(5,11,19,.7), 12px, bordo d'accento al focus; interruttori a levetta al posto delle caselle.
+
+### Verdetto
+Una pillola sotto il reattore che dice lo stato in una riga: pallino e parola del colore di segnale («Tutto in ordine», «3 da guardare», «Urgente», «Servizio fermo») e accanto la cosa più importante. Un tocco chiede la situazione a Evelyn. Quando cambia manda un'onda del suo colore.
 
 ### Scheda di conferma
 Per le azioni che Evelyn propone: contorno d'accento, fondo notte profonda tinto d'accento, «Da confermare» in piccolo sopra il testo, pulsanti «Esegui» (accento pieno, il doppio della larghezza) e «No» (contorno).

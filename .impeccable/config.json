@@ -5,5 +5,17 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-color",
+        "value": "#000",
+        "createdAt": "2026-12-02T15:33:34.029Z",
+        "reason": "Claude: #000 è l'alfa delle maschere (mask-image), non un colore visibile"
+      }
+    ]
   }
 }

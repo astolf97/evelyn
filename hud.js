@@ -29,6 +29,7 @@ function build(){
       <div class="rx-c bl"><span>In coda</span><b id="rxQ">—</b><small id="rxQS"></small></div>
       <div class="rx-c br"><span>SIM attive</span><b id="rxSims">—</b><small id="rxSimsS"></small></div>
     </div>
+    <button type="button" class="verdict" id="verdict" hidden><i></i><b></b><span></span></button>
     <div class="cap" id="cap" title="Apri la conversazione"><div class="cap-q" id="capQ"></div><div class="cap-t short" id="capT"></div>
       <div class="cap-more">continua nella conversazione ›</div><div class="cap-tools" id="capTools"></div></div>`;
   const L = mk('div', 'hudside'); L.id = 'hudL';
@@ -52,6 +53,7 @@ function build(){
   btn.onclick = () => setView(D.view === 'hud' ? 'chat' : 'hud');
   const top = document.querySelector('.top'); top.insertBefore(btn, $('#btnData'));
   $('#cap').onclick = () => setView('chat');
+  $('#verdict').onclick = () => handleUser("Com'è la situazione?", [], { quick:true });
 }
 
 /* ---------- numeri che scorrono ---------- */
@@ -91,6 +93,9 @@ const RX = (() => {
   const agentTs = new Map(), SPR = new Map();
   const STATE_E = { idle:.15, wake:.25, listening:.55, thinking:1, speaking:.6 };
   const tilt = { x:0, y:0, tx:0, ty:0, base:null, src:'' };
+  /* EVELYN-HUD-v3: viva ma leggera — se il telefono non sta dietro (fotogrammi oltre ~33 ms per 3 s) si passa a «leggero»: meno
+     particelle, niente radar a gradiente, meno pixel; si torna pieni dopo 10 s fluidi. */
+  const Q = { lite:false, ema:16, slowSince:0, fastSince:0 };
   function init(){
     box = $('#rx'); cv = $('#rxfx'); ctx = cv.getContext('2d');
     new ResizeObserver(resize).observe(box); resize();
@@ -106,7 +111,7 @@ const RX = (() => {
     }
   }
   function resize(){
-    dpr = Math.min(devicePixelRatio || 1, 2); S = box.clientWidth; R = S / 2; C = S / 2;
+    dpr = Math.min(devicePixelRatio || 1, Q.lite ? 1.25 : 2); S = box.clientWidth; R = S / 2; C = S / 2;
     if (!S) return; cv.width = S * dpr; cv.height = S * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); grid = null;
     if (!on) draw(performance.now(), true);
   }
@@ -186,6 +191,9 @@ const RX = (() => {
   function draw(now, still){
     if (!S) return;
     const dt = Math.min(64, now - (last || now)) / 1000, time = (now - t0) / 1000; last = now;
+    if (!still && dt > 0){ Q.ema += (dt * 1000 - Q.ema) * Math.min(1, dt * 2);   // media sul tempo, non sui fotogrammi
+      if (!Q.lite){ if (Q.ema > 33){ Q.slowSince = Q.slowSince || now; if (now - Q.slowSince > 3000){ Q.lite = true; Q.fastSince = 0; resize(); } } else Q.slowSince = 0; }
+      else if (Q.ema < 22){ Q.fastSince = Q.fastSince || now; if (now - Q.fastSince > 10000){ Q.lite = false; Q.slowSince = 0; resize(); } } else Q.fastSince = 0; }
     if (!bootStart) bootStart = now;
     const bk = reduce ? 1 : Math.min(1, (now - bootStart) / 1700), be = 1 - Math.pow(1 - bk, 3);
     const st = Object.keys(STATE_E).find(k => document.body.classList.contains('s-' + k)) || 'idle';
@@ -205,7 +213,7 @@ const RX = (() => {
     if (!grid) drawGrid();
     ctx.globalAlpha = be; ctx.drawImage(grid, 0, 0, S, S); ctx.globalAlpha = 1;
     // radar
-    if (!reduce && ctx.createConicGradient){
+    if (!reduce && !Q.lite && ctx.createConicGradient){
       const rc0 = alarm ? ST_RGB.bad : col, g = ctx.createConicGradient(sweep - .9, C, C);
       g.addColorStop(0, rgba(rc0, 0)); g.addColorStop(.14, rgba(rc0, .11 + energy * .06)); g.addColorStop(.145, rgba(rc0, 0)); g.addColorStop(1, rgba(rc0, 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C, C, R * .9, 0, 6.283); ctx.arc(C, C, R * .47, 0, 6.283, true); ctx.fill();
@@ -263,7 +271,7 @@ const RX = (() => {
       const k2 = reduce || still ? 1 : Math.min(1, dt * 2); c.a += (c.aT - c.a) * k2; c.sz += (c.szT - c.sz) * k2;
       c.glow = Math.max(0, (c.glow || 0) - dt * 1.4);
       const ad = Math.abs(((sweep - c.a) % 6.283 + 6.283) % 6.283); if (ad < dt * 2 && !reduce){ c.glow = Math.max(c.glow, .6); const [px, py] = cPos(c); pings.push({ x:px, y:py, t:0 }); }
-      if (!still && spawn){ c.acc = (c.acc || 0) + dt * spawn * c.share; while (c.acc >= 1 && parts.length < 100){ c.acc -= 1; parts.push({ c, t:0, v:.9 + Math.random() * .7, bend:Math.random() * 2 - 1, f:Math.random() < D.failRate }); } }
+      if (!still && spawn){ c.acc = (c.acc || 0) + dt * spawn * c.share; while (c.acc >= 1 && parts.length < (Q.lite ? 40 : 100)){ c.acc -= 1; parts.push({ c, t:0, v:.9 + Math.random() * .7, bend:Math.random() * 2 - 1, f:Math.random() < D.failRate }); } }
     }
     ctx.globalCompositeOperation = 'lighter';
     const curve = (c, bend, t, rA = R * .34, rB = rc) => { const x0 = C + Math.cos(c.a) * rA, y0 = C + Math.sin(c.a) * rA, x1 = C + Math.cos(c.a) * rB, y1 = C + Math.sin(c.a) * rB;
@@ -272,7 +280,7 @@ const RX = (() => {
     parts = parts.filter(p => {
       p.t += dt * p.v;
       if (p.t >= 1){ if (!p.f){ p.c.glow = Math.min(1, p.c.glow + .3); const [x, y] = cPos(p.c);
-          for (let k = 0; k < 3 && sparks.length < 60; k++){ const an = Math.random() * 6.283; sparks.push({ x, y, vx:Math.cos(an) * R * .25, vy:Math.sin(an) * R * .25, t:0, col }); } }
+          for (let k = 0; k < (Q.lite ? 0 : 3) && sparks.length < 60; k++){ const an = Math.random() * 6.283; sparks.push({ x, y, vx:Math.cos(an) * R * .25, vy:Math.sin(an) * R * .25, t:0, col }); } }
         return false; }
       if (p.f && p.t > .7) return false;
       const [x, y] = curve(p.c, p.bend, p.t), [x2, y2] = curve(p.c, p.bend, Math.max(0, p.t - .16)), [x3, y3] = curve(p.c, p.bend, Math.max(0, p.t - .07)), pc = p.f ? ST_RGB.bad : col;
@@ -284,7 +292,7 @@ const RX = (() => {
     });
     sparks = sparks.filter(s => { s.t += dt * 2.2; if (s.t >= 1) return false; s.x += s.vx * dt; s.y += s.vy * dt; glow(s.col, s.x, s.y, R * .012, 1 - s.t); return true; });
     // Evelyn pensa: i dati affluiscono dal bordo verso il centro
-    if (!reduce && !still && energy > .8){ inAcc += dt * 14; while (inAcc >= 1 && inflow.length < 70){ inAcc -= 1; inflow.push({ a:Math.random() * 6.283, t:0, v:1.1 + Math.random() * .8 }); } }
+    if (!reduce && !still && energy > .8){ inAcc += dt * (Q.lite ? 6 : 14); while (inAcc >= 1 && inflow.length < (Q.lite ? 25 : 70)){ inAcc -= 1; inflow.push({ a:Math.random() * 6.283, t:0, v:1.1 + Math.random() * .8 }); } }
     inflow = inflow.filter(p => { p.t += dt * p.v; if (p.t >= 1) return false; const e = p.t * p.t, r1 = R * (.92 - e * .56), r2 = R * (.92 - Math.max(0, p.t - .12) ** 2 * .56);
       const x = C + Math.cos(p.a) * r1, y = C + Math.sin(p.a) * r1, x2 = C + Math.cos(p.a) * r2, y2 = C + Math.sin(p.a) * r2;
       ctx.strokeStyle = rgba(col, .4); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke(); glow(col, x, y, R * .016, .8); return true; });
@@ -360,7 +368,7 @@ const RX = (() => {
     const c = countries.find(c => { const [cx, cy] = cPos(c); return Math.hypot(cx - x, cy - y) < R * .09; });
     if (c){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} c.glow = 1; handleUser(`Com'è la coda verso ${c.iso}?`, [], { quick:true }); }
   }
-  return { init, set, run, pulse, fire, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; } };
+  return { init, set, run, pulse, fire, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; }, quality(){ return Q.lite ? 'leggera' : 'piena'; } };
 })();
 
 /* ---------- pannelli ---------- */
@@ -376,6 +384,25 @@ function renderCorners(d){
   rollNum($('#rxSims'), sims, v => nf(v));
   const t = d.telefoni; $('#rxSimsS').textContent = t ? `${nf(t.online)} telefoni online` : '';
   $('#rx').classList.toggle('bad', d.stato === 'bad'); $('#rx').classList.toggle('warn', d.stato === 'warn');
+}
+/* EVELYN-HUD-v3: il verdetto in una riga sotto il reattore — stato, quante cose da guardare e la più importante (PRODUCT.md: un colpo
+   d'occhio prima di una domanda). Il testo dice la stessa cosa del colore. */
+function renderVerdict(d){
+  const v = $('#verdict'); if (!v) return;
+  const g = d.guardare || [], st = d.stato || 'ok', urg = g.filter(x => x.prio === 0), sv = d.servizi || {};
+  const giu = Object.entries(sv).filter(([, s]) => s !== 'active').map(([u]) => u);
+  let head, rest;
+  if (giu.length){ head = giu.length === 1 ? 'Servizio fermo' : `${giu.length} servizi fermi`; rest = giu.join(', '); }
+  else if (urg.length){ head = urg.length === 1 ? 'Urgente' : `${urg.length} urgenti`; rest = urg[0].testo; }
+  else if (g.length){ head = g.length === 1 ? '1 da guardare' : `${g.length} da guardare`; rest = g[0].testo; }
+  else { const o = d.oggi || {}; head = 'Tutto in ordine'; rest = o.pct != null ? `consegne ${nf(o.pct, 1)}% · ${kf(o.sms)} SMS oggi` : ''; }
+  const key = st + '|' + head + '|' + rest;
+  if (v.dataset.k === key) return;
+  const changed = v.dataset.k !== undefined; v.dataset.k = key;
+  v.className = 'verdict ' + st; v.hidden = false;
+  v.querySelector('b').textContent = head; v.querySelector('span').textContent = rest;
+  v.title = rest ? `${head}: ${rest}` : head;
+  if (changed && !reduce){ v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash'); }
 }
 function renderOggi(d){
   const o = d.oggi || {}, h = d.ore;
@@ -486,10 +513,10 @@ function spark(cv, vals, col, opt = {}){
 }
 const SYS = [
   ['sent', 'Inviati al minuto', v => nf(v), [142,240,193]],
-  ['held', 'Messaggi in coda', v => kf(v), [111,211,255]],
+  ['held', 'Messaggi in coda', v => kf(v), 'accent'],
   ['load', 'Carico macchina', v => nf(v, 1), [242,179,91]],
   ['pg', 'Query su Postgres', v => nf(v), [189,147,255]],
-  ['hb', 'Battito telefoni p95', v => nf(v) + ' ms', [111,211,255]],
+  ['hb', 'Battito telefoni p95', v => nf(v) + ' ms', 'accent'],
   ['panel', 'Pannello p95', v => nf(v) + ' ms', [142,240,193]],
 ];
 function renderSys(d){
@@ -501,7 +528,7 @@ function renderSys(d){
     for (const [k, , fmt, col] of SYS){
       const s = box.querySelector(`[data-k="${k}"]`), vals = m.map(x => x[k]);
       s.querySelector('b').textContent = lastM[k] == null ? '—' : fmt(lastM[k]);
-      spark(s.querySelector('canvas'), vals, col, k === 'load' ? { line:f.ncpu, max:f.ncpu * 1.1 } : {});
+      spark(s.querySelector('canvas'), vals, col === 'accent' ? accent() : col, k === 'load' ? { line:f.ncpu, max:f.ncpu * 1.1 } : {});
     }
     $('#sysSub').textContent = f.eta > 150 ? `dati di ${Math.round(f.eta / 60)} min fa` : '60 minuti';
   }
@@ -514,6 +541,7 @@ function renderSys(d){
 function render(d){
   D.data = d;
   try{ renderCorners(d); }catch(e){ console.warn('hud corners', e); }
+  try{ renderVerdict(d); }catch(e){ console.warn('hud verdetto', e); }
   try{ renderOggi(d); }catch(e){ console.warn('hud oggi', e); }
   try{ renderWatch(d); }catch(e){ console.warn('hud watch', e); }
   try{ renderPaesi(d); }catch(e){ console.warn('hud paesi', e); }
@@ -634,6 +662,8 @@ function hook(){
   };
   const _conf = addConfirm;
   addConfirm = function(){ const r = _conf.apply(this, arguments); try{ if (D.view === 'hud' && innerWidth < 1100) setView('chat'); }catch(e){} return r; };
+  const _pulse = NN.pulse;
+  NN.pulse = function(){ _pulse.apply(NN, arguments); try{ if (document.body.classList.contains('s-speaking')) RX.voice(.6); }catch(e){} };
   const _meter = meter;
   meter = function(l){ _meter.apply(this, arguments); try{ RX.voice(l); }catch(e){} };
 }
@@ -649,6 +679,8 @@ function start(){
   clock(); setInterval(() => { if (D.view === 'hud' && document.visibilityState === 'visible') clock(); }, 1000);
   document.addEventListener('visibilitychange', () => { RX.run(); if (document.visibilityState === 'visible' && D.view === 'hud') tick(); });
   lastBot();
+  if (!reduce && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && store.get('gyroAsk', '') !== 'denied')
+    document.addEventListener('pointerup', () => { DeviceOrientationEvent.requestPermission().then(r => store.set('gyroAsk', r)).catch(() => {}); }, { once:true });
   window.HUD = { tick, setView, render, D, RX };
 }
 start();
