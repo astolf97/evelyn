@@ -1,0 +1,435 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-02T15:26:41Z",
+ "title": "Design System: Evelyn",
+ "extensions": {
+  "colorMeta": {
+   "accent-cyan": {
+    "role": "primary",
+    "displayName": "Azzurro reattore",
+    "canonical": "#6fd3ff",
+    "oklch": "oklch(82.3% 0.112 229)",
+    "tonalRamp": [
+     "#010d15",
+     "#032938",
+     "#084960",
+     "#116a8b",
+     "#208eb7",
+     "#65b0d2",
+     "#9bd2ed",
+     "#cff5ff"
+    ]
+   },
+   "on-accent": {
+    "role": "primary",
+    "displayName": "Inchiostro sull'accento",
+    "canonical": "#04121c",
+    "oklch": "oklch(17.5% 0.030 240)",
+    "tonalRamp": [
+     "#080c0e",
+     "#1f262b",
+     "#39444b",
+     "#55636e",
+     "#738592",
+     "#98a7b3",
+     "#bfcbd4",
+     "#e7f0f6"
+    ]
+   },
+   "signal-mint": {
+    "role": "secondary",
+    "displayName": "Verde conferma",
+    "canonical": "#8ef0c1",
+    "oklch": "oklch(88.2% 0.115 162)",
+    "tonalRamp": [
+     "#010f08",
+     "#072c1d",
+     "#134e36",
+     "#207250",
+     "#32976d",
+     "#6db793",
+     "#a1d8bb",
+     "#d3f9e5"
+    ]
+   },
+   "signal-amber": {
+    "role": "secondary",
+    "displayName": "Ambra attenzione",
+    "canonical": "#f2b35b",
+    "oklch": "oklch(80.9% 0.128 73)",
+    "tonalRamp": [
+     "#130900",
+     "#352000",
+     "#5b3a00",
+     "#845600",
+     "#af750c",
+     "#cc9b59",
+     "#e8c291",
+     "#ffeac8"
+    ]
+   },
+   "signal-red": {
+    "role": "tertiary",
+    "displayName": "Rosso allarme",
+    "canonical": "#ff7a85",
+    "oklch": "oklch(73.7% 0.162 17)",
+    "tonalRamp": [
+     "#190406",
+     "#411318",
+     "#6e262e",
+     "#9e3a46",
+     "#d0525f",
+     "#eb8188",
+     "#ffafb2",
+     "#ffddde"
+    ]
+   },
+   "signal-blue": {
+    "role": "tertiary",
+    "displayName": "Blu risveglio",
+    "canonical": "#6b8cff",
+    "oklch": "oklch(67.1% 0.174 269)",
+    "tonalRamp": [
+     "#05091d",
+     "#16214a",
+     "#2b3c7b",
+     "#4159b1",
+     "#5a78e8",
+     "#82a0fc",
+     "#adc6ff",
+     "#dbedff"
+    ]
+   },
+   "void": {
+    "role": "neutral",
+    "displayName": "Vuoto",
+    "canonical": "#05080d",
+    "oklch": "oklch(13.3% 0.013 255)",
+    "tonalRamp": [
+     "#0a0b0d",
+     "#232528",
+     "#3f4246",
+     "#5d6267",
+     "#7d838a",
+     "#a1a5ac",
+     "#c6c9ce",
+     "#eceff2"
+    ]
+   },
+   "deep-night": {
+    "role": "neutral",
+    "displayName": "Notte profonda",
+    "canonical": "#0a1119",
+    "oklch": "oklch(17.5% 0.020 252)",
+    "tonalRamp": [
+     "#0a0b0d",
+     "#222529",
+     "#3d4349",
+     "#5b626b",
+     "#7a838e",
+     "#9ea6af",
+     "#c4cad1",
+     "#ebeff4"
+    ]
+   },
+   "panel": {
+    "role": "neutral",
+    "displayName": "Pannello",
+    "canonical": "#0f1822",
+    "oklch": "oklch(20.5% 0.024 252)",
+    "tonalRamp": [
+     "#090b0e",
+     "#21252a",
+     "#3c434a",
+     "#59626c",
+     "#788491",
+     "#9da6b1",
+     "#c2cad3",
+     "#eaeff5"
+    ]
+   },
+   "panel-raised": {
+    "role": "neutral",
+    "displayName": "Pannello rialzato",
+    "canonical": "#121d29",
+    "oklch": "oklch(22.6% 0.028 251)",
+    "tonalRamp": [
+     "#090b0e",
+     "#21262b",
+     "#3b434b",
+     "#58626e",
+     "#768493",
+     "#9ba6b3",
+     "#c1cad4",
+     "#e9eff6"
+    ]
+   },
+   "panel-solid": {
+    "role": "neutral",
+    "displayName": "Pannello pieno",
+    "canonical": "#0f1d2e",
+    "oklch": "oklch(22.7% 0.039 254)",
+    "tonalRamp": [
+     "#080b0f",
+     "#1f262d",
+     "#39434f",
+     "#556373",
+     "#738499",
+     "#98a7b8",
+     "#bfcad9",
+     "#e7eff9"
+    ]
+   },
+   "text": {
+    "role": "neutral",
+    "displayName": "Testo",
+    "canonical": "#eaf2f9",
+    "oklch": "oklch(95.7% 0.013 244)",
+    "tonalRamp": [
+     "#0a0b0c",
+     "#232528",
+     "#3f4346",
+     "#5c6267",
+     "#7c8389",
+     "#a0a6ab",
+     "#c5cace",
+     "#eceff2"
+    ]
+   },
+   "text-dim": {
+    "role": "neutral",
+    "displayName": "Testo attenuato",
+    "canonical": "#8fa4b8",
+    "oklch": "oklch(70.9% 0.038 247)",
+    "tonalRamp": [
+     "#080c0f",
+     "#1f262d",
+     "#38434e",
+     "#536372",
+     "#718598",
+     "#97a7b7",
+     "#becbd8",
+     "#e6f0f9"
+    ]
+   },
+   "text-faint": {
+    "role": "neutral",
+    "displayName": "Testo debole",
+    "canonical": "#5f7489",
+    "oklch": "oklch(55.0% 0.041 249)",
+    "tonalRamp": [
+     "#080c0f",
+     "#1e262e",
+     "#37434f",
+     "#526374",
+     "#70859a",
+     "#96a7b9",
+     "#bdcbd9",
+     "#e6f0fa"
+    ]
+   },
+   "line": {
+    "role": "neutral",
+    "displayName": "Linea",
+    "canonical": "rgba(150,190,230,.13)"
+   },
+   "line-strong": {
+    "role": "neutral",
+    "displayName": "Linea forte",
+    "canonical": "rgba(150,190,230,.22)"
+   }
+  },
+  "typographyMeta": {
+   "display": {
+    "displayName": "Display",
+    "purpose": "Numeri principali della telemetria, cifre tabellari a rulli."
+   },
+   "title": {
+    "displayName": "Title",
+    "purpose": "Nome di Evelyn e titoli delle finestre."
+   },
+   "label": {
+    "displayName": "Label",
+    "purpose": "Intestazioni dei pannelli ed etichette degli angoli, maiuscolo spaziato."
+   },
+   "body": {
+    "displayName": "Body",
+    "purpose": "Risposte e sottotitoli di Evelyn."
+   },
+   "caption": {
+    "displayName": "Caption",
+    "purpose": "Attività, sintesi della squadra, dettagli."
+   }
+  },
+  "shadows": [
+   {
+    "name": "bagliore-stato",
+    "value": "0 0 8px <colore di segnale>",
+    "purpose": "Punti di stato e servizi attivi."
+   },
+   {
+    "name": "bagliore-accento",
+    "value": "0 0 22px -4px <accento>",
+    "purpose": "Sfera piccola mentre Evelyn ascolta o pensa."
+   },
+   {
+    "name": "finestra",
+    "value": "0 30px 80px -20px rgba(0,0,0,.85)",
+    "purpose": "Unica ombra portata: finestre sopra la pagina."
+   }
+  ],
+  "motion": [
+   {
+    "name": "ease-arrivo",
+    "value": "cubic-bezier(.16,1,.3,1)",
+    "purpose": "Arrivi, rulli dei numeri, accensione dei pannelli."
+   },
+   {
+    "name": "rulli",
+    "value": "1s, 40ms tra le cifre da destra",
+    "purpose": "Numeri che cambiano."
+   },
+   {
+    "name": "accensione-pannelli",
+    "value": "850ms ciascuno, 130ms tra uno e l'altro, una volta per sessione",
+    "purpose": "Apertura della plancia."
+   },
+   {
+    "name": "raggio",
+    "value": "550ms di viaggio + 450ms di dissolvenza, 220ms tra i tipi di dato",
+    "purpose": "Raggi verso i dati usati da Evelyn."
+   },
+   {
+    "name": "onda-aggiornamento",
+    "value": "1,5s",
+    "purpose": "Onda dal centro a ogni aggiornamento dei dati."
+   },
+   {
+    "name": "riduci-animazioni",
+    "value": "prefers-reduced-motion: reduce",
+    "purpose": "Reattore fermo, valori subito giusti, niente movimento spaziale."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "compatto",
+    "value": "400px"
+   },
+   {
+    "name": "finestre-a-tutto-schermo",
+    "value": "640px"
+   },
+   {
+    "name": "pc-tre-colonne",
+    "value": "1100px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Pulsante principale",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "Azione principale (Salva, Esegui): accento pieno.",
+   "html": "<button class=\"ds-btn-primary\">Esegui</button>",
+   "css": ":host{--a:#6fd3ff;--ink:#04121c;--panel:#0f1822;--panel2:#121d29;--line:rgba(150,190,230,.13);--line2:rgba(150,190,230,.22);--text:#eaf2f9;--dim:#8fa4b8;--mint:#8ef0c1}.ds-btn-primary{background:var(--a);color:var(--ink);border:none;border-radius:12px;min-height:44px;padding:0 20px;font:600 15px \"IBM Plex Sans\",system-ui,sans-serif;cursor:pointer;transition:transform .12s,filter .2s}.ds-btn-primary:hover{filter:brightness(1.08)}.ds-btn-primary:focus-visible{outline:2px solid var(--a);outline-offset:2px}.ds-btn-primary:active{transform:scale(.96)}"
+  },
+  {
+   "name": "Pulsante icona",
+   "kind": "button",
+   "refersTo": "button-icon",
+   "description": "Comandi dell'intestazione (dati, impostazioni, plancia).",
+   "html": "<button class=\"ds-btn-icon\" aria-label=\"Impostazioni\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M4 7h16M4 12h16M4 17h10\"/></svg></button>",
+   "css": ":host{--a:#6fd3ff;--ink:#04121c;--panel:#0f1822;--panel2:#121d29;--line:rgba(150,190,230,.13);--line2:rgba(150,190,230,.22);--text:#eaf2f9;--dim:#8fa4b8;--mint:#8ef0c1}.ds-btn-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:transparent;border:1px solid var(--line);color:var(--dim);cursor:pointer;transition:border-color .2s,color .2s,transform .12s}.ds-btn-icon:hover{border-color:rgba(111,211,255,.45);color:var(--text)}.ds-btn-icon:focus-visible{outline:2px solid var(--a);outline-offset:2px}.ds-btn-icon:active{transform:scale(.94)}"
+  },
+  {
+   "name": "Barra di scrittura",
+   "kind": "input",
+   "refersTo": "input-bar",
+   "description": "Campo in fondo con microfono e invio.",
+   "html": "<div class=\"ds-inrow\"><input class=\"ds-input\" placeholder=\"Scrivi o parla…\"><button class=\"ds-send\" aria-label=\"Invia\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></div>",
+   "css": ":host{--a:#6fd3ff;--ink:#04121c;--panel:#0f1822;--panel2:#121d29;--line:rgba(150,190,230,.13);--line2:rgba(150,190,230,.22);--text:#eaf2f9;--dim:#8fa4b8;--mint:#8ef0c1}.ds-inrow{display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:var(--panel2);border:1px solid var(--line2);transition:border-color .2s;max-width:420px}.ds-inrow:focus-within{border-color:rgba(111,211,255,.45)}.ds-input{flex:1;min-width:0;background:transparent;border:none;outline:none;padding:10px 12px;color:var(--text);font:16px \"IBM Plex Sans\",system-ui,sans-serif}.ds-input::placeholder{color:#5f7489}.ds-send{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:none;background:var(--a);color:var(--ink);cursor:pointer;transition:transform .12s}.ds-send:active{transform:scale(.92)}.ds-send:focus-visible{outline:2px solid var(--a);outline-offset:2px}"
+  },
+  {
+   "name": "Chip azione",
+   "kind": "chip",
+   "refersTo": "chip-action",
+   "description": "Azioni suggerite sotto le risposte.",
+   "html": "<button class=\"ds-chip\">Com'è la coda?</button>",
+   "css": ":host{--a:#6fd3ff;--ink:#04121c;--panel:#0f1822;--panel2:#121d29;--line:rgba(150,190,230,.13);--line2:rgba(150,190,230,.22);--text:#eaf2f9;--dim:#8fa4b8;--mint:#8ef0c1}.ds-chip{background:transparent;border:1px solid rgba(111,211,255,.45);color:var(--a);border-radius:999px;padding:7px 13px;font:14px \"IBM Plex Sans\",system-ui,sans-serif;cursor:pointer;transition:background .2s,transform .12s}.ds-chip:hover{background:rgba(111,211,255,.16)}.ds-chip:focus-visible{outline:2px solid var(--a);outline-offset:2px}.ds-chip:active{transform:scale(.96)}"
+  },
+  {
+   "name": "Domanda rapida",
+   "kind": "chip",
+   "refersTo": "chip-quick",
+   "description": "Barra delle domande rapide sopra il campo.",
+   "html": "<button class=\"ds-quick\">Situazione</button>",
+   "css": ":host{--a:#6fd3ff;--ink:#04121c;--panel:#0f1822;--panel2:#121d29;--line:rgba(150,190,230,.13);--line2:rgba(150,190,230,.22);--text:#eaf2f9;--dim:#8fa4b8;--mint:#8ef0c1}.ds-quick{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:7px 13px;font:13.5px \"IBM Plex Sans\",system-ui,sans-serif;cursor:pointer;transition:border-color .2s,transform .12s}.ds-quick:hover{border-color:rgba(111,211,255,.45)}.ds-quick:focus-visible{outline:2px solid var(--a);outline-offset:2px}.ds-quick:active{transform:scale(.95)}"
+  },
+  {
+   "name": "Pannello della plancia",
+   "kind": "card",
+   "refersTo": "hud-panel",
+   "description": "Contenitore dei pannelli con i due angoli a squadra luminosi.",
+   "html": "<section class=\"ds-hp\"><h3>Oggi <small>UTC</small></h3><div class=\"ds-kp\"><span>SMS</span><b>76,3k</b><small>+47% su ieri</small></div></section>",
+   "css": ":host{--a:#6fd3ff;--ink:#04121c;--panel:#0f1822;--panel2:#121d29;--line:rgba(150,190,230,.13);--line2:rgba(150,190,230,.22);--text:#eaf2f9;--dim:#8fa4b8;--mint:#8ef0c1}.ds-hp{position:relative;max-width:340px;padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(16,30,46,.62),rgba(9,16,26,.42));color:var(--text);font-family:\"IBM Plex Sans\",system-ui,sans-serif}.ds-hp::before,.ds-hp::after{content:\"\";position:absolute;width:12px;height:12px;border:0 solid rgba(111,211,255,.45)}.ds-hp::before{left:0;top:0;border-width:1.5px 0 0 1.5px;border-top-left-radius:14px}.ds-hp::after{right:0;bottom:0;border-width:0 1.5px 1.5px 0;border-bottom-right-radius:14px}.ds-hp h3{display:flex;margin:0 0 10px;font:600 11px \"Chakra Petch\",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}.ds-hp h3 small{margin-left:auto;letter-spacing:.04em;text-transform:none;color:#5f7489}.ds-kp{display:flex;flex-direction:column;gap:2px}.ds-kp span{font-size:11px;color:#5f7489;letter-spacing:.06em}.ds-kp b{font:600 22px \"Chakra Petch\",sans-serif;font-variant-numeric:tabular-nums}.ds-kp small{font-size:11.5px;color:var(--mint)}"
+  },
+  {
+   "name": "Scheda di conferma",
+   "kind": "card",
+   "refersTo": "proposal-card",
+   "description": "Azione proposta da Evelyn con Esegui / No.",
+   "html": "<div class=\"ds-card-p\"><div class=\"ds-what\">Mettere in pausa la SIM 2 di S4</div><div class=\"ds-act\"><button class=\"ds-go\">Esegui</button><button class=\"ds-no\">No</button></div></div>",
+   "css": ":host{--a:#6fd3ff;--ink:#04121c;--panel:#0f1822;--panel2:#121d29;--line:rgba(150,190,230,.13);--line2:rgba(150,190,230,.22);--text:#eaf2f9;--dim:#8fa4b8;--mint:#8ef0c1}.ds-card-p{max-width:420px;border:1px solid rgba(111,211,255,.45);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,#6fd3ff 7%,#0a1119);color:var(--text);font-family:\"IBM Plex Sans\",system-ui,sans-serif}.ds-what{font-size:15px;line-height:1.45}.ds-what::before{content:\"Da confermare\";display:block;font-size:12px;color:var(--a);margin-bottom:4px}.ds-act{display:flex;gap:8px;margin-top:10px}.ds-act button{flex:1;min-height:42px;border-radius:12px;font-weight:600;cursor:pointer;border:1px solid var(--line2);background:transparent;color:var(--text)}.ds-act .ds-go{flex:2;border:none;background:var(--a);color:var(--ink)}.ds-act button:focus-visible{outline:2px solid var(--a);outline-offset:2px}"
+  }
+ ],
+ "narrative": {
+  "northStar": "Ologramma di Jarvis",
+  "overview": "Luce proiettata nel buio. Lo sfondo è quasi nero e tutto quello che conta è luce: anelli, bagliori, numeri che galleggiano davanti al reattore. Il riferimento a Jarvis di Iron Man è esplicito e voluto: la plancia deve sembrare un ologramma vivo che mostra il battito del gateway, non un cruscotto di grafici.\n\nIl cuore è il reattore: la sfera neurale di Evelyn al centro, attorno a lei gli anelli dei dati veri (SMS al minuto, consegne, paesi, squadra). Tutto il resto, cioè pannelli, conversazione e controlli, è quieto e preciso: vetro scuro, linee sottili, testo pulito, così la luce del reattore resta il punto focale. La densità è da strumento: tanti numeri, ma ognuno al suo posto e leggibile a colpo d'occhio.\n\nIl movimento è il materiale principale e racconta sempre un fatto vero: l'onda parte quando arrivano dati nuovi, gli SMS volano verso il paese al ritmo vero, i raggi partono verso i dati che Evelyn ha consultato. Niente animazione senza un dato dietro.",
+  "keyCharacteristics": [
+   "Sfondo quasi nero con un'aurora tenue del colore d'accento e righe olografiche appena visibili.",
+   "Un solo colore d'accento scelto dall'utente (azzurro di predefinito), più quattro colori di segnale con un significato fisso.",
+   "Numeri in Chakra Petch, prosa in IBM Plex Sans.",
+   "Profondità fatta di luce (bagliori, inclinazione 3D del reattore), non di ombre portate.",
+   "Pannelli con due angoli a squadra luminosi, come cornici di un visore."
+  ],
+  "rules": [
+   {
+    "name": "The Signal Rule",
+    "body": "Verde, ambra e rosso significano sempre stato (bene, da guardare, problema) e non si usano mai per decorare. Un dato è rosso solo se è un problema vero (falliti di un minuto dal 5%, servizio fermo, urgente).",
+    "section": "colors"
+   },
+   {
+    "name": "The Chosen Accent Rule",
+    "body": "L'accento è uno solo ed è una scelta dell'utente: non si scrive mai l'azzurro a mano in un componente, si usa la variabile dell'accento.",
+    "section": "colors"
+   },
+   {
+    "name": "The Numbers Speak Petch Rule",
+    "body": "Ogni numero di telemetria è in Chakra Petch con cifre tabellari e cambia scorrendo a rulli; la prosa non usa mai Chakra Petch.",
+    "section": "typography"
+   },
+   {
+    "name": "The Light Not Shadow Rule",
+    "body": "Niente ombre portate su pannelli o pulsanti: la gerarchia si fa con la luce (bagliore, accento) e con il colore della superficie. L'unica ombra è quella delle finestre sopra la pagina.",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "**Do** collega ogni animazione a un dato vero del gateway (ritmo degli SMS, minuto nuovo, aggiornamento, strumenti usati).",
+   "**Do** usa i colori di segnale (#8ef0c1, #f2b35b, #ff7a85) solo per lo stato, con il testo che dice la stessa cosa.",
+   "**Do** metti i numeri in Chakra Petch con cifre tabellari e falli scorrere a rulli quando cambiano.",
+   "**Do** ferma il disegno del reattore quando la plancia non si vede e con «riduci animazioni» porta i valori subito al dato giusto.",
+   "**Do** tieni un solo momento focale per volta: quando Evelyn pensa e risponde, il resto resta quieto.",
+   "**Do** usa decelerazioni morbide (cubic-bezier(.16,1,.3,1)) per gli arrivi."
+  ],
+  "donts": [
+   "**Don't** mostrare dati inventati o animazioni che fingono un'attività che non c'è.",
+   "**Don't** usare il rosso per decorare o per dati che non sono un problema.",
+   "**Don't** aggiungere ombre portate a pannelli e pulsanti: la profondità è luce.",
+   "**Don't** usare curve a rimbalzo o elastiche.",
+   "**Don't** scrivere l'azzurro a mano nei componenti: l'accento lo sceglie l'utente.",
+   "**Don't** usare shadowBlur o un gradiente nuovo per particella a ogni fotogramma nel canvas: bagliori pre-disegnati."
+  ]
+ }
+}

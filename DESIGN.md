@@ -1,0 +1,250 @@
+---
+name: Evelyn
+description: Assistente vocale e plancia del gateway SMS di Astolf Networks, in stile ologramma di Jarvis
+colors:
+  accent-cyan: "#6fd3ff"
+  on-accent: "#04121c"
+  signal-mint: "#8ef0c1"
+  signal-amber: "#f2b35b"
+  signal-red: "#ff7a85"
+  signal-blue: "#6b8cff"
+  void: "#05080d"
+  deep-night: "#0a1119"
+  panel: "#0f1822"
+  panel-raised: "#121d29"
+  panel-solid: "#0f1d2e"
+  text: "#eaf2f9"
+  text-dim: "#8fa4b8"
+  text-faint: "#5f7489"
+  line: "rgba(150,190,230,.13)"
+  line-strong: "rgba(150,190,230,.22)"
+typography:
+  display:
+    fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
+    fontSize: "1.4rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    fontFeature: "tnum"
+  title:
+    fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
+    fontSize: "1.12rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.06em"
+  label:
+    fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.7rem"
+    fontWeight: 600
+    letterSpacing: "0.16em"
+  body:
+    fontFamily: "IBM Plex Sans, Segoe UI, system-ui, -apple-system, Roboto, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.55
+  caption:
+    fontFamily: "IBM Plex Sans, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.8rem"
+    fontWeight: 400
+    lineHeight: 1.38
+rounded:
+  sm: "10px"
+  md: "12px"
+  lg: "14px"
+  xl: "18px"
+  dialog: "22px"
+  pill: "999px"
+spacing:
+  xs: "6px"
+  sm: "8px"
+  md: "12px"
+  lg: "14px"
+  xl: "20px"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent-cyan}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.md}"
+    padding: "0 20px"
+    height: "44px"
+  button-icon:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-dim}"
+    rounded: "{rounded.md}"
+    size: "40px"
+  button-send:
+    backgroundColor: "{colors.accent-cyan}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.pill}"
+    size: "42px"
+  chip-action:
+    backgroundColor: "transparent"
+    textColor: "{colors.accent-cyan}"
+    rounded: "{rounded.pill}"
+    padding: "7px 13px"
+  chip-quick:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.pill}"
+    padding: "7px 13px"
+  input-bar:
+    backgroundColor: "{colors.panel-raised}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.pill}"
+    padding: "5px"
+  hud-panel:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.lg}"
+    padding: "12px 14px 14px"
+  proposal-card:
+    backgroundColor: "{colors.deep-night}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.xl}"
+    padding: "12px 14px"
+---
+
+# Design System: Evelyn
+
+## Overview
+
+**Creative North Star: "Ologramma di Jarvis"**
+
+Luce proiettata nel buio. Lo sfondo è quasi nero e tutto quello che conta è luce: anelli, bagliori, numeri che galleggiano davanti al reattore. Il riferimento a Jarvis di Iron Man è esplicito e voluto: la plancia deve sembrare un ologramma vivo che mostra il battito del gateway, non un cruscotto di grafici.
+
+Il cuore è il reattore: la sfera neurale di Evelyn al centro, attorno a lei gli anelli dei dati veri (SMS al minuto, consegne, paesi, squadra). Tutto il resto, cioè pannelli, conversazione e controlli, è quieto e preciso: vetro scuro, linee sottili, testo pulito, così la luce del reattore resta il punto focale. La densità è da strumento: tanti numeri, ma ognuno al suo posto e leggibile a colpo d'occhio.
+
+Il movimento è il materiale principale e racconta sempre un fatto vero: l'onda parte quando arrivano dati nuovi, gli SMS volano verso il paese al ritmo vero, i raggi partono verso i dati che Evelyn ha consultato. Niente animazione senza un dato dietro.
+
+**Key Characteristics:**
+- Sfondo quasi nero con un'aurora tenue del colore d'accento e righe olografiche appena visibili.
+- Un solo colore d'accento scelto dall'utente (azzurro di predefinito), più quattro colori di segnale con un significato fisso.
+- Numeri in Chakra Petch, prosa in IBM Plex Sans.
+- Profondità fatta di luce (bagliori, inclinazione 3D del reattore), non di ombre portate.
+- Pannelli con due angoli a squadra luminosi, come cornici di un visore.
+
+## Colors
+
+Notte profonda e luce fredda: il colore esiste solo dove c'è un segnale.
+
+### Primary
+- **Azzurro reattore** (#6fd3ff): l'accento. Anelli del reattore, barre del traffico, raggi, cornici, pulsante principale, bordo delle risposte di Evelyn. L'utente può sceglierne un altro nelle impostazioni (viola #bd93ff, verde, ambra, rosa #ff8fab): tutto ciò che usa l'accento segue la scelta.
+- **Inchiostro sull'accento** (#04121c): testo sopra l'azzurro pieno (pulsanti, invio).
+
+### Secondary
+- **Verde conferma** (#8ef0c1): va tutto bene, servizio attivo, consegna alta, ascolto in corso.
+- **Ambra attenzione** (#f2b35b): da guardare, coda lenta, consegne sotto il 70%; è anche il colore di Evelyn che pensa.
+
+### Tertiary
+- **Rosso allarme** (#ff7a85): problema vero, falliti oltre il 5% di un minuto, servizio fermo, cosa urgente.
+- **Blu risveglio** (#6b8cff): in ascolto del nome, missione in corso nell'attività.
+
+### Neutral
+- **Vuoto** (#05080d): sfondo di base della pagina.
+- **Notte profonda** (#0a1119): seconda tinta dello sfondo, superfici delle schede di conferma.
+- **Pannello** (#0f1822) e **Pannello rialzato** (#121d29): superfici dei pannelli e della barra di scrittura.
+- **Pannello pieno** (#0f1d2e): avvisi a comparsa.
+- **Testo** (#eaf2f9), **Testo attenuato** (#8fa4b8), **Testo debole** (#5f7489): tre livelli di testo, dal valore alla didascalia.
+- **Linea** (rgba(150,190,230,.13)) e **Linea forte** (rgba(150,190,230,.22)): bordi dei pannelli e divisori.
+
+### Named Rules
+**The Signal Rule.** Verde, ambra e rosso significano sempre stato (bene, da guardare, problema) e non si usano mai per decorare. Un dato è rosso solo se è un problema vero (falliti di un minuto dal 5%, servizio fermo, urgente).
+
+**The Chosen Accent Rule.** L'accento è uno solo ed è una scelta dell'utente: non si scrive mai l'azzurro a mano in un componente, si usa la variabile dell'accento.
+
+## Typography
+
+**Display Font:** Chakra Petch (con Segoe UI, system-ui)
+**Body Font:** IBM Plex Sans (con Segoe UI, system-ui, Roboto)
+
+**Character:** Chakra Petch ha gli angoli tagliati da strumento di bordo e porta numeri, nomi ed etichette; IBM Plex Sans è chiaro e calmo e porta le frasi di Evelyn e tutto il testo da leggere.
+
+### Hierarchy
+- **Display** (600, 1.4rem, 1.1): numeri principali dei pannelli e degli angoli del reattore (1.3rem lì), cifre tabellari a rulli.
+- **Title** (600, 1.12rem, 1.1, spaziatura .06em): nome di Evelyn nell'intestazione, titoli delle finestre.
+- **Label** (600, .7rem, spaziatura .16em, maiuscolo): intestazioni dei pannelli e etichette degli angoli del reattore («SMS / MIN», «IN CODA»).
+- **Body** (400, 1rem, 1.55): risposte di Evelyn, sottotitoli sotto il reattore (1.02rem), conversazione.
+- **Caption** (400, .8rem, 1.38): righe di attività, sintesi della squadra, dettagli sotto i numeri.
+
+### Named Rules
+**The Numbers Speak Petch Rule.** Ogni numero di telemetria è in Chakra Petch con cifre tabellari e cambia scorrendo a rulli; la prosa non usa mai Chakra Petch.
+
+## Layout
+
+Una colonna sul telefono, tre colonne sul PC.
+
+- **Telefono:** intestazione in alto, poi il reattore quadrato (larghezza min(100%, 520px, 56vh)), i sottotitoli sotto, poi i pannelli uno sotto l'altro in un'unica colonna che scorre; la barra di scrittura e le domande rapide restano in fondo. Margini laterali 12px, spazio tra pannelli 12px.
+- **PC da 1100px:** griglia a tre colonne (300-360px | resto | 300-360px): a sinistra oggi, da guardare, paesi; al centro il reattore con la conversazione sotto; a destra squadra, attività, sistema. Le colonne laterali scorrono per conto loro.
+- **Vista conversazione:** colonna centrale fino a 820px con la sfera piccola (52px) nell'intestazione.
+- Rispetto delle aree sicure del telefono (env(safe-area-inset-*)).
+
+## Elevation & Depth
+
+La profondità è luce, non ombra. Le superfici sono vetro scuro su nero, separate da bordi sottili e da un gradiente verticale appena più chiaro in alto. Gli elementi luminosi (barre, nodi, raggi, punti di stato) hanno un bagliore del loro colore: in questo mondo il bagliore è il materiale, non un abbellimento. Il reattore ha una vera profondità: si inclina in 3D seguendo il telefono o il mouse (fino a ±9°) e gli angoli con i numeri galleggiano davanti (translateZ 44px), la sfera a metà (22px).
+
+### Shadow Vocabulary
+- **Bagliore di stato** (`box-shadow: 0 0 8px <colore di segnale>`): punti di stato, servizi attivi.
+- **Bagliore d'accento** (`box-shadow: 0 0 22px -4px <accento>`): sfera piccola mentre Evelyn ascolta o pensa.
+- **Finestra** (`box-shadow: 0 30px 80px -20px rgba(0,0,0,.85)`): finestre delle impostazioni e dei dati, l'unica ombra portata.
+
+### Named Rules
+**The Light Not Shadow Rule.** Niente ombre portate su pannelli o pulsanti: la gerarchia si fa con la luce (bagliore, accento) e con il colore della superficie. L'unica ombra è quella delle finestre sopra la pagina.
+
+## Shapes
+
+Angoli morbidi per i contenitori, cerchi per tutto ciò che è vivo. Pannelli a 14px con due angoli a squadra luminosi (in alto a sinistra e in basso a destra, 12px, linea d'accento), schede a 18px, finestre a 22px, pulsanti-icona e campi a 12px, pillole (999px) per domande rapide, chip e barra di scrittura. Nel reattore e negli avatar tutto è cerchio o arco: anelli, nodi dei paesi, agenti in orbita. Gli angoli del reattore hanno parentesi a L come un mirino.
+
+## Components
+
+### Reattore (componente distintivo)
+Il centro della plancia, disegnato su canvas: sfera neurale di Evelyn al centro (44% del riquadro); anello dei 60 minuti di SMS (barre radiali, il più recente in alto, scatta di uno quando arriva un minuto nuovo; punta rossa solo con falliti dal 5%); arco delle consegne di oggi su 270° con l'apertura in basso e la percentuale nell'apertura; paesi con la coda come nodi sull'arco alto con sigla e numero; i sei agenti in orbita con l'iniziale e l'anello di stato; radar che passa; tacche esterne che girano. Stati: pensa = ambra, flussi dal bordo al centro e archi che scorrono; risposta = raggi verso i dati usati; allarme = archi e radar rossi; voce = anello che vibra. Si ferma fuori schermo, a pagina nascosta e con «riduci animazioni».
+
+### Pannelli della plancia
+- **Corner Style:** 14px con due angoli a squadra luminosi.
+- **Background:** gradiente verticale da rgba(16,30,46,.62) a rgba(9,16,26,.42) sopra lo sfondo.
+- **Border:** linea (rgba(150,190,230,.13)).
+- **Internal Padding:** 12px 14px 14px.
+- **Header:** etichetta in maiuscolo spaziato a sinistra, dettaglio attenuato a destra.
+- **Feedback:** passaggio di luce verticale quando cambia il contenuto; all'apertura si accendono da sinistra con una linea di luce, uno dopo l'altro.
+
+### Numeri a rulli
+Ogni cifra scorre verticalmente fino al valore nuovo (1s, decelerazione morbida, da destra a sinistra con 40ms tra una cifra e l'altra) e il numero si illumina un attimo. Separatori e unità restano fermi.
+
+### Buttons
+- **Shape:** 12px per i pulsanti con testo e le icone, cerchio per l'invio.
+- **Primary:** accento pieno con testo inchiostro, altezza 44px, peso 600.
+- **Icona:** trasparente con bordo linea, 40px, icona attenuata che diventa testo al passaggio.
+- **Hover / Focus:** bordo d'accento al passaggio, contorno d'accento di 2px al focus, leggera pressione (scale .92-.96) al tocco.
+
+### Chips
+- **Azione:** contorno d'accento, testo d'accento, pillola; al passaggio fondo d'accento tenue.
+- **Domanda rapida:** fondo pannello, bordo linea, testo pieno.
+- **Strumento usato:** sotto i sottotitoli, maiuscolo Chakra Petch con spunta verde, compaiono uno dopo l'altro.
+
+### Inputs / Fields
+- **Barra di scrittura:** pillola su pannello rialzato con bordo linea forte; dentro allegato, campo, microfono (colore dello stato) e invio pieno.
+- **Focus:** il bordo diventa d'accento.
+- **Campi nelle finestre:** fondo scuro rgba(5,11,19,.7), 12px, bordo d'accento al focus; interruttori a levetta al posto delle caselle.
+
+### Scheda di conferma
+Per le azioni che Evelyn propone: contorno d'accento, fondo notte profonda tinto d'accento, «Da confermare» in piccolo sopra il testo, pulsanti «Esegui» (accento pieno, il doppio della larghezza) e «No» (contorno).
+
+### Navigation
+Intestazione fissa con nome e stato di Evelyn a sinistra e tre pulsanti-icona a destra (plancia/conversazione, dati, impostazioni). Le impostazioni sono a schede a pillola; sul telefono le finestre sono a tutto schermo.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** collega ogni animazione a un dato vero del gateway (ritmo degli SMS, minuto nuovo, aggiornamento, strumenti usati).
+- **Do** usa i colori di segnale (#8ef0c1, #f2b35b, #ff7a85) solo per lo stato, con il testo che dice la stessa cosa.
+- **Do** metti i numeri in Chakra Petch con cifre tabellari e falli scorrere a rulli quando cambiano.
+- **Do** ferma il disegno del reattore quando la plancia non si vede e con «riduci animazioni» porta i valori subito al dato giusto.
+- **Do** tieni un solo momento focale per volta: quando Evelyn pensa e risponde, il resto resta quieto.
+- **Do** usa decelerazioni morbide (cubic-bezier(.16,1,.3,1)) per gli arrivi.
+
+### Don't:
+- **Don't** mostrare dati inventati o animazioni che fingono un'attività che non c'è.
+- **Don't** usare il rosso per decorare o per dati che non sono un problema.
+- **Don't** aggiungere ombre portate a pannelli e pulsanti: la profondità è luce.
+- **Don't** usare curve a rimbalzo o elastiche.
+- **Don't** scrivere l'azzurro a mano nei componenti: l'accento lo sceglie l'utente.
+- **Don't** usare shadowBlur o un gradiente nuovo per particella a ogni fotogramma nel canvas: bagliori pre-disegnati.
