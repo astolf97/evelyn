@@ -330,6 +330,11 @@
     "name": "inquadratura",
     "value": "telecamera con smorzamento ~0,4 s, mirino 700 ms, riquadro 500 ms, una scena ogni ≥2,2 s al ritmo della voce",
     "purpose": "La plancia segue gli argomenti della conversazione."
+   },
+   {
+    "name": "primo-piano",
+    "value": "apertura 600 ms (cerchio dal reattore), righe 45 ms l'una, chiusura 220 ms, sfondo sfocato 7px",
+    "purpose": "Una sola vista in primo piano su quello che si chiede."
    }
   ],
   "breakpoints": [
@@ -444,6 +449,11 @@
    {
     "name": "The Follow The Talk Rule",
     "body": "La telecamera si muove solo per quello di cui si sta parlando adesso: niente giri automatici a vuoto.",
+    "section": "components"
+   },
+   {
+    "name": "The One Thing Rule",
+    "body": "Sul telefono la plancia sta in una schermata sola e mostra una cosa alla volta in primo piano: niente pagina che scorre con tutti i pannelli.",
     "section": "components"
    }
   ],

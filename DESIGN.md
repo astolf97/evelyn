@@ -196,7 +196,7 @@ Notte profonda e luce fredda: il colore esiste solo dove c'è un segnale.
 
 Una colonna sul telefono, tre colonne sul PC.
 
-- **Telefono:** intestazione in alto, poi il reattore quadrato (larghezza min(100%, 520px, 56vh)), i sottotitoli sotto, poi i pannelli uno sotto l'altro in un'unica colonna che scorre; la barra di scrittura e le domande rapide restano in fondo. Margini laterali 12px, spazio tra pannelli 12px.
+- **Telefono e tablet (sotto 1100px):** una schermata sola, senza scorrere: intestazione, reattore quadrato (larghezza min(100%, 520px, 100dvh − 330px)), verdetto, sottotitoli (al massimo tre righe), domande rapide e barra di scrittura. I pannelli non stanno sotto: si aprono in primo piano. Margini laterali 12px.
 - **PC da 1100px:** griglia a tre colonne (300-360px | resto | 300-360px): a sinistra oggi, da guardare, paesi; al centro il reattore con la conversazione sotto; a destra squadra, attività, sistema. Le colonne laterali scorrono per conto loro.
 - **Vista conversazione:** colonna centrale fino a 820px con la sfera piccola (52px) nell'intestazione.
 - Rispetto delle aree sicure del telefono (env(safe-area-inset-*)).
@@ -250,6 +250,11 @@ Ogni cifra scorre verticalmente fino al valore nuovo (1s, decelerazione morbida,
 - **Barra di scrittura:** pillola su pannello rialzato con bordo linea forte; dentro allegato, campo, microfono (colore dello stato) e invio pieno.
 - **Focus:** il bordo diventa d'accento.
 - **Campi nelle finestre:** fondo scuro rgba(5,11,19,.7), 12px, bordo d'accento al focus; interruttori a levetta al posto delle caselle.
+
+### Primo piano
+Quando si chiede qualcosa (o si tocca un angolo del reattore o il verdetto) si apre una sola vista in primo piano e tutto il resto si spegne: la plancia dietro si sfoca (7px), si scurisce e si allontana un poco. Il pannello nasce dal reattore (cerchio che si apre, 600 ms) con i due angoli a squadra luminosi, l'etichetta della vista, un titolo grande che si decodifica e il contenuto: per la coda una riga per paese con bandiera, nome, SMS in coda a rulli, percentuale sul totale e barra (ambra se la coda è lenta, rossa se è ferma), SIM pronte, ritmo e tempo per svuotarla; il paese nominato è in evidenza. In fondo i sottotitoli di Evelyn con gli strumenti usati. Le righe entrano una dopo l'altra (45 ms tra l'una e l'altra) solo all'apertura: gli aggiornamenti dei dati cambiano i valori senza rifare le entrate. Si chiude toccando fuori, con la X o con Esc; da sola dopo la risposta (25-90 s secondo la lunghezza) se non la si tocca.
+
+**The One Thing Rule.** Sul telefono la plancia sta in una schermata sola e mostra una cosa alla volta in primo piano: niente pagina che scorre con tutti i pannelli.
 
 ### Inquadratura della conversazione
 Quando si parla con Evelyn la telecamera della lente segue gli argomenti: dalla domanda inquadra subito il primo (mentre pensa), dalla risposta passa a ognuno nell'ordine in cui viene nominato (paese, agente, traffico, consegne, coda, telefoni e SIM, sistema), al ritmo della voce, al massimo cinque per risposta; poi torna alla vista intera. La lente è un cerchio che ingrandisce fino a 2,3 volte con un mirino di quattro parentesi che si stringono sul dettaglio. In basso un riquadro scuro con il bordo del colore dell'argomento (accento o segnale) e una linea che sale al centro: titolo in etichetta maiuscola, numero grande che si decodifica, una o due righe di dettaglio. Il pannello corrispondente si illumina. Un tocco sul reattore torna alla vista intera; con «riduci animazioni» niente zoom, solo il riquadro.

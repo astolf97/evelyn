@@ -54,7 +54,7 @@ function build(){
   btn.onclick = () => setView(D.view === 'hud' ? 'chat' : 'hud');
   const top = document.querySelector('.top'); top.insertBefore(btn, $('#btnData'));
   $('#cap').onclick = () => setView('chat');
-  $('#verdict').onclick = () => handleUser("Com'è la situazione?", [], { quick:true });
+  $('#verdict').onclick = () => { openFx('guardare'); handleUser("Com'è la situazione?", [], { quick:true }); };
 }
 
 /* ---------- numeri che scorrono ---------- */
@@ -423,7 +423,8 @@ function renderCorners(d){
   rollNum($('#rxSpm'), last ? last.sent : null, v => nf(v));
   if (f.length){ const avg = f.reduce((s, m) => s + m.sent, 0) / f.length, fl = last.fail || 0;
     $('#rxSpmS').textContent = fl >= .5 ? `falliti ${nf(fl, 1)}/min` : `media 60′ ${nf(avg)}`; } else $('#rxSpmS').textContent = 'nessun dato';
-  rollNum($('#rxQ'), last ? last.held : (d.rete ? (d.rete.paesi || []).reduce((s, p) => s + p.coda, 0) : null), v => kf(v));
+  const qtot = d.rete && (d.rete.paesi || []).length ? d.rete.paesi.reduce((s, p) => s + p.coda, 0) : null;   // stesso totale del primo piano «Coda»
+  rollNum($('#rxQ'), qtot != null ? qtot : (last ? last.held : null), v => kf(v));
   const pa = (d.rete && d.rete.paesi || []).filter(p => p.coda > 0);
   $('#rxQS').textContent = pa.length ? `${pa.length} ${pa.length === 1 ? 'paese' : 'paesi'} in attesa` : 'niente in attesa';
   const sims = last ? last.sims : d.rete && d.rete.sim_pronte;
@@ -559,7 +560,7 @@ function spark(cv, vals, col, opt = {}){
 }
 const SYS = [
   ['sent', 'Inviati al minuto', v => nf(v), [142,240,193]],
-  ['held', 'Messaggi in coda', v => kf(v), 'accent'],
+  ['held', 'Trattenuti dallo scheduler', v => kf(v), 'accent'],
   ['load', 'Carico macchina', v => nf(v, 1), [242,179,91]],
   ['pg', 'Query su Postgres', v => nf(v), [189,147,255]],
   ['hb', 'Battito telefoni p95', v => nf(v) + ' ms', 'accent'],
@@ -594,6 +595,7 @@ function render(d){
   try{ renderTeam(d); }catch(e){ console.warn('hud team', e); }
   try{ renderFeed(d); }catch(e){ console.warn('hud feed', e); }
   try{ renderSys(d); }catch(e){ console.warn('hud sys', e); }
+  try{ if (FX.kind) fxRender(true); }catch(e){ console.warn('hud primo piano', e); }
   RX.set(d);
 }
 
@@ -674,7 +676,7 @@ function setView(v){
   const orb = $('#orb'), top = document.querySelector('.top');
   if (D.view === 'hud' && orb.parentElement.id !== 'rxCore') $('#rxCore').appendChild(orb);
   if (D.view !== 'hud' && orb.parentElement !== top) top.insertBefore(orb, top.firstChild);
-  store.set('hudView', D.view); if (D.view !== 'hud') clearFocus();
+  store.set('hudView', D.view); if (D.view !== 'hud'){ clearFocus(); closeFx(); }
   dispatchEvent(new Event('resize')); RX.run();
   if (D.view === 'hud'){ if (D.ok !== false) tick(); } else scrollLog();
   schedule();
@@ -817,12 +819,15 @@ function clearFocus(){
 /* la domanda: mentre Evelyn pensa si inquadra subito il primo argomento */
 function focusQuestion(text){
   if (!focusOn() || D.view !== 'hud' || !D.data) return;
+  const pick = fxPick(text, D.data); if (pick && openFx(pick.kind, pick.hint)) return;   // EVELYN-FX-v1: primo piano su quello che si chiede
   FOC.timers.forEach(clearTimeout); FOC.timers = []; clearTimeout(FOC.holdT);
   const tp = topics(text, D.data); if (tp.length){ showScene(tp[0].sc); FOC.holdT = setTimeout(clearFocus, 30000); }   // senza risposta: vista intera dopo 30 s
 }
 /* la risposta: gli argomenti uno dopo l'altro al ritmo della voce (o della scrittura se la voce è spenta) */
 function focusAnswer(text){
   if (!focusOn() || D.view !== 'hud' || !D.data) return;
+  if (!$('#fx').hidden){ fxAutoClose(Math.min(90000, 25000 + String(text).length * 90)); return; }   // il primo piano resta: si chiude da solo più tardi
+  const pick = fxPick(text, D.data); if (pick && openFx(pick.kind, pick.hint)){ fxAutoClose(Math.min(90000, 25000 + String(text).length * 90)); return; }
   const tp = topics(text, D.data);
   FOC.timers.forEach(clearTimeout); FOC.timers = []; clearTimeout(FOC.holdT);
   if (!tp.length){ if (FOC.on) FOC.holdT = setTimeout(clearFocus, 6000); return; }
@@ -840,9 +845,183 @@ function focusSetting(){   // interruttore nelle impostazioni, accanto alla plan
   near.closest('label').after(lab);
 }
 
+/* ---------- EVELYN-FX-v1: primo piano su quello che si chiede ----------
+   Richiesta dell'utente (02/12): «deve essere tutto su una schermata; se chiedo la coda deve chiudere tutte le altre e focalizzarsi,
+   ingrandirsi con lo sfondo dietro, solo su quello che ho chiesto: es. coda → pannello con bandiere, paese e % o SMS in coda».
+   Dalla domanda (o dalla risposta, se la domanda non basta) si sceglie una vista — coda, oggi, traffico, squadra, telefoni,
+   sistema, da guardare, attività — che si apre sopra la plancia sfocata e scurita; i sottotitoli di Evelyn si spostano dentro.
+   Si apre anche toccando gli angoli del reattore e il verdetto; si chiude toccando fuori, con la X o con Esc. */
+const FX = { kind:null, hint:null, home:null, autoT:null };
+const FX_TITLE = { coda:'Coda per paese', oggi:'Oggi', traffico:'Traffico', squadra:'Squadra', telefoni:'Telefoni e SIM', sistema:'Sistema',
+  guardare:'Da guardare', attivita:'Attività' };
+const FX_RE = [   // dalla parola alla vista (la prima che compare nel testo vince)
+  [/\bcod[ae]\b|in attesa|trattenut|smaltisc|capacit/i, 'coda'],
+  [/telefon|\bsim\b|esim|duck|chip|offline|online/i, 'telefoni'],
+  [/squadra|agent[ei]|mission/i, 'squadra'],
+  [/al minuto|ritmo|traffic|velocit|partono|inviat/i, 'traffico'],
+  [/oggi|consegn|margin|ricav|incass|ieri/i, 'oggi'],
+  [/servizi|server|carico|postgres|\bcpu\b|disco|memoria|sistema/i, 'sistema'],
+  [/situazion|guardar|allarm|problem|urgent|tutto (ok|bene|a posto)/i, 'guardare'],
+  [/attivit|successo|novit/i, 'attivita'],
+];
+/* {kind, hint} dal testo: un paese nominato → coda con quel paese, un agente → squadra con quell'agente, poi le parole chiave */
+function fxPick(text, d){
+  const t = ' ' + String(text || '').toLowerCase() + ' ';
+  if (!d) return null;
+  let best = null;
+  fxPick.hints = [];
+  const take = (pos, kind, hint) => { if (pos < 0) return; if (hint) fxPick.hints.push({ pos, kind, hint }); if (!best || pos < best.pos) best = { pos, kind, hint }; };
+  for (const p of (d.rete && d.rete.paesi || [])){
+    const iso = p.iso === 'UK' ? 'GB' : p.iso, esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(?:^|[^a-zà-ù])(' + [esc(regionName(iso).toLowerCase()), ...(ALIAS[iso] || [])].join('|') + ')(?![a-zà-ù])', 'i');
+    const m = re.exec(t); if (m) take(m.index, 'coda', p.iso);
+  }
+  for (const a of (d.squadra || [])) take(t.indexOf(a.nome.toLowerCase()), 'squadra', a.id);
+  for (const [re, k] of FX_RE){ const m = re.exec(t); if (m) take(m.index, k, null); }
+  if (best && !best.hint){   // la vista dalla prima parola, l'evidenza da un paese o un agente nominati in qualunque punto
+    const c = best.kind === 'coda' || best.kind === 'telefoni' ? 'coda' : best.kind === 'squadra' ? 'squadra' : null;
+    const any = c && fxPick.hints.filter(h => h.kind === c).sort((a, b) => a.pos - b.pos)[0];
+    if (any) best.hint = any.hint;
+  }
+  return best;
+}
+fxPick.hints = [];
+const fxEta = m => m ? (m >= 90 ? `~${nf(m / 60, 1)} h` : `~${Math.round(m)} min`) : '';
+const FXV = {
+  coda(d, hint){
+    const ps = (d.rete && d.rete.paesi || []).filter(p => p.coda > 0).sort((a, b) => b.coda - a.coda), tot = ps.reduce((x, p) => x + p.coda, 0) || 1, r = d.rete || {};
+    const h = mk('div', 'fx-coda');
+    h.appendChild(fxHead(`${kf(tot)} SMS in coda`, [`${ps.length} ${ps.length === 1 ? 'paese' : 'paesi'}`, r.cap_min ? `capacità ${nf(r.cap_min)}/min` : '', r.sim_tot ? `${nf(r.sim_pronte)} SIM pronte su ${nf(r.sim_tot)}` : ''].filter(Boolean).join(' · ')));
+    if (!ps.length){ h.appendChild(mk('p', 'fx-empty', 'Niente in coda adesso.')); return h; }
+    const list = mk('div', 'fx-rows');
+    ps.slice(0, 10).forEach((p, i) => {
+      const pc = p.coda * 100 / tot, row = mk('div', 'fx-row' + (hint && (p.iso === hint || (hint === 'GB' && p.iso === 'UK')) ? ' hit' : '') + (p.coda && !p.al_min ? ' stop' : p.eta_min > 120 ? ' slow' : ''));
+      row.style.setProperty('--i', i);
+      row.innerHTML = `<span class="fx-flag"></span><span class="fx-name"><b></b><small></small></span><span class="fx-num"><b></b><small></small></span>
+        <span class="fx-bar"><i></i></span><span class="fx-meta"></span>`;
+      row.querySelector('.fx-flag').textContent = p.flag || p.iso;
+      row.querySelector('.fx-name b').textContent = regionName(p.iso === 'UK' ? 'GB' : p.iso); row.querySelector('.fx-name small').textContent = p.iso;
+      roll(row.querySelector('.fx-num b'), kf(p.coda)); row.querySelector('.fx-num small').textContent = nf(pc, pc < 10 ? 1 : 0) + '%';
+      row.querySelector('.fx-meta').textContent = [`${nf(p.pronte)} SIM pronte`, p.al_min ? `${nf(p.al_min, 1)}/min` : 'fermo', fxEta(p.eta_min)].filter(Boolean).join(' · ');
+      const bar = row.querySelector('.fx-bar i'); requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = Math.max(1.5, pc) + '%'; }));
+      row.onclick = () => handleUser(`Com'è la coda verso ${p.iso}?`, [], { quick:true });
+      list.appendChild(row);
+    });
+    h.appendChild(list); return h;
+  },
+  oggi(d){
+    const o = d.oggi || {}, h = mk('div', 'fx-oggi'), hr = d.ore;
+    let vs = ''; if (hr){ const ie = hr.ieri.slice(0, hr.ora + 1).reduce((a, b) => a + b, 0); if (ie) vs = `${o.sms >= ie ? '+' : ''}${Math.round((o.sms - ie) * 100 / ie)}% su ieri a quest'ora`; }
+    h.appendChild(fxHead(`${kf(o.sms)} SMS oggi`, vs));
+    h.appendChild(fxBig([['Consegnati', o.pct != null ? nf(o.pct, 1) + '%' : '—', `${kf(o.consegnati)} SMS`], ['Falliti', nf(o.falliti), ''], ['Margine', eur(o.margine), `ricavo ${eur(o.ricavo)}`]]));
+    if (hr){ const box = mk('div', 'fx-hrs'), mx = Math.max(1, ...hr.oggi, ...hr.ieri);
+      for (let i = 0; i < 24; i++){ const b = mk('i', i === hr.ora ? 'now' : i > hr.ora ? 'fut' : ''); const y = mk('span', 'y'), t = mk('span', 't'); b.append(y, t); b.style.setProperty('--i', i);
+        b.title = `${String(i).padStart(2, '0')}:00 · oggi ${nf(hr.oggi[i])} · ieri ${nf(hr.ieri[i])}`;
+        requestAnimationFrame(() => requestAnimationFrame(() => { y.style.height = (hr.ieri[i] / mx * 100) + '%'; t.style.height = (hr.oggi[i] / mx * 100) + '%'; })); box.appendChild(b); }
+      h.appendChild(box); h.appendChild(mk('div', 'fx-axis', '00 · 06 · 12 · 18 · 24 UTC — chiaro oggi, scuro ieri')); }
+    return h;
+  },
+  traffico(d){
+    const f = d.flusso, h = mk('div', 'fx-traffico');
+    if (!f){ h.appendChild(mk('p', 'fx-empty', 'Telemetria del traffico non disponibile.')); return h; }
+    const m = f.minuti, last = m[m.length - 1], avg = m.reduce((a, x) => a + x.sent, 0) / m.length, peak = m.reduce((a, x) => x.sent > a.sent ? x : a, m[0]);
+    h.appendChild(fxHead(`${nf(last.sent)} SMS al minuto`, `media ${nf(avg)} · picco ${nf(peak.sent)} alle ${hm(peak.ts)} · ultimi 60 minuti`));
+    const cv = mk('canvas', 'fx-spark'); h.appendChild(cv); requestAnimationFrame(() => spark(cv, m.map(x => x.sent), accent()));
+    h.appendChild(fxBig([['Falliti', nf(last.fail, 1) + '/min', ''], ['SIM attive', nf(last.sims), ''], ['In coda', kf(last.held), '']]));
+    return h;
+  },
+  squadra(d, hint){
+    const h = mk('div', 'fx-squadra'), sq = d.squadra || [], lav = sq.filter(a => a.lavora).length;
+    h.appendChild(fxHead(`${sq.length} agenti`, lav ? `${lav} al lavoro su una missione` : 'nessuna missione in corso'));
+    const list = mk('div', 'fx-rows');
+    sq.forEach((a, i) => { const r = mk('div', 'fx-ag ' + (a.stato || 'idle') + (a.lavora ? ' run' : '') + (hint === a.id ? ' hit' : '')); r.style.setProperty('--i', i);
+      r.innerHTML = '<span class="av"></span><span class="tx"><b></b><small></small><span class="sy"></span><span class="ms"></span></span>';
+      r.querySelector('.av').textContent = a.nome.charAt(0); r.querySelector('b').textContent = a.nome; r.querySelector('small').textContent = (a.ruolo || '') + (a.ts ? ' · ' + ago(a.ts) : '');
+      r.querySelector('.sy').textContent = a.sintesi || 'In attesa del primo giro.'; r.querySelector('.ms').textContent = a.lavora ? 'Al lavoro: ' + a.lavora : (a.prossima ? 'In coda: ' + a.prossima : '');
+      r.onclick = () => handleUser(`Cosa dice ${a.nome}?`, [], { quick:false }); list.appendChild(r); });
+    h.appendChild(list); return h;
+  },
+  telefoni(d){
+    const h = mk('div', 'fx-telefoni'), t = d.telefoni || {}, r = d.rete || {}, f = d.flusso && d.flusso.minuti || [], l = f[f.length - 1] || {};
+    h.appendChild(fxHead(`${nf(t.online)} telefoni online`, `${nf(t.offline)} spenti negli ultimi 3 giorni`));
+    h.appendChild(fxBig([['SIM che mandano', nf(l.sims), 'negli ultimi 5 minuti'], ['SIM pronte', nf(r.sim_pronte), r.sim_tot ? `su ${nf(r.sim_tot)}` : ''], ['Capacità', r.cap_min ? nf(r.cap_min) + '/min' : '—', '']]));
+    const ps = (r.paesi || []).filter(p => p.pronte).sort((a, b) => b.pronte - a.pronte).slice(0, 8);
+    if (ps.length){ const list = mk('div', 'fx-chips'); ps.forEach((p, i) => { const c = mk('span'); c.style.setProperty('--i', i); c.textContent = `${p.flag || ''} ${p.iso} · ${nf(p.pronte)} SIM`; list.appendChild(c); }); h.appendChild(list); }
+    return h;
+  },
+  sistema(d){
+    const h = mk('div', 'fx-sistema'), sv = d.servizi || {}, giu = Object.entries(sv).filter(([, x]) => x !== 'active');
+    h.appendChild(fxHead(giu.length ? `${giu.length} ${giu.length === 1 ? 'servizio fermo' : 'servizi fermi'}` : 'Servizi attivi', d.flusso ? 'ultimi 60 minuti' : ''));
+    if (d.flusso){ const g = mk('div', 'fx-sys'); const m = d.flusso.minuti, last = m[m.length - 1] || {};
+      SYS.forEach(([k, lab, fmt, col], i) => { const c = mk('div', 'sp'); c.style.setProperty('--i', i); const hd = mk('header'); hd.append(mk('span', '', lab), mk('b', '', last[k] == null ? '—' : fmt(last[k])));
+        const cv = mk('canvas'); c.append(hd, cv); g.appendChild(c); requestAnimationFrame(() => spark(cv, m.map(x => x[k]), col === 'accent' ? accent() : col, k === 'load' ? { line:d.flusso.ncpu, max:d.flusso.ncpu * 1.1 } : {})); });
+      h.appendChild(g); }
+    const svc = mk('div', 'svc'); Object.entries(sv).forEach(([u, x]) => { const e = mk('span', x === 'active' ? '' : 'down'); e.append(mk('i'), u + (x === 'active' ? '' : ` (${x})`)); svc.appendChild(e); }); h.appendChild(svc);
+    return h;
+  },
+  guardare(d){
+    const h = mk('div', 'fx-guardare'), g = d.guardare || [];
+    h.appendChild(fxHead(g.length ? `${g.length} ${g.length === 1 ? 'cosa' : 'cose'} da guardare` : 'Tutto in ordine', ''));
+    const ul = mk('ul', 'wl'); if (!g.length){ const li = mk('li', 'none'); li.textContent = '✓ Niente da guardare adesso'; ul.appendChild(li); }
+    g.forEach((v, i) => { const li = mk('li', 'p' + v.prio); li.style.setProperty('--i', i); li.append(mk('i'), mk('span', '', v.testo)); li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false }); ul.appendChild(li); });
+    h.appendChild(ul); return h;
+  },
+  attivita(d){
+    const h = mk('div', 'fx-attivita'), ev = (d.attivita || []).slice(0, 14);
+    h.appendChild(fxHead('Ultime 6 ore', `${ev.length} eventi`));
+    const ul = mk('ul', 'fd'); ev.forEach((x, i) => { const li = mk('li', x.livello || 'info'); li.style.setProperty('--i', i); li.append(mk('time', '', hm(x.ts)), mk('span', 'dt'));
+      const tx = mk('span', 'tx'); tx.append(mk('b', '', x.chi), x.testo); li.appendChild(tx); ul.appendChild(li); });
+    h.appendChild(ul); return h;
+  },
+};
+function fxHead(big, sub){ const h = mk('div', 'fx-head'); const b = mk('b'); if (FX.calm) b.textContent = big; else scramble(b, big); h.appendChild(b); if (sub) h.appendChild(mk('small', '', sub)); return h; }
+function fxBig(items){ const g = mk('div', 'fx-big'); items.forEach(([lab, val, sub], i) => { const c = mk('div'); c.style.setProperty('--i', i); c.append(mk('span', '', lab)); const b = mk('b'); roll(b, val); c.appendChild(b); if (sub) c.appendChild(mk('small', '', sub)); g.appendChild(c); }); return g; }
+function fxRender(refresh){
+  const el = $('#fx'); if (!el || !FX.kind || !D.data) return;
+  el.querySelector('.fx-title').textContent = FX_TITLE[FX.kind] || '';
+  const body = el.querySelector('.fx-body'), keep = body.scrollTop;
+  FX.calm = !!refresh; body.classList.toggle('calm', !!refresh);   // aggiornamento dei dati: valori nuovi senza rifare le entrate
+  body.innerHTML = ''; body.appendChild(FXV[FX.kind](D.data, FX.hint)); body.scrollTop = keep; FX.calm = false;
+  const hit = body.querySelector('.hit'); if (hit && !FX.scrolled){ FX.scrolled = true; hit.scrollIntoView({ block:'nearest' }); }
+}
+function openFx(kind, hint){
+  if (!FXV[kind] || D.view !== 'hud' || !D.data) return false;
+  const el = $('#fx'), same = FX.kind === kind && FX.hint === hint && !el.hidden;
+  FX.kind = kind; FX.hint = hint || null; FX.scrolled = false; clearTimeout(FX.autoT);
+  if (!same) fxRender();
+  if (el.hidden){
+    clearFocus();                                                      // niente lente dietro: tutto il resto si spegne
+    const cap = $('#cap'); FX.home = cap.parentElement; el.querySelector('.fx-say').appendChild(cap);   // i sottotitoli dentro il pannello
+    el.hidden = false; void el.offsetWidth; document.body.classList.add('fx-open'); el.classList.add('on');
+  } else if (!same){ const c = el.querySelector('.fx-card'); c.classList.remove('swap'); void c.offsetWidth; c.classList.add('swap'); }
+  return true;
+}
+function closeFx(){
+  const el = $('#fx'); if (!el || el.hidden) return;
+  clearTimeout(FX.autoT); el.classList.remove('on'); document.body.classList.remove('fx-open');
+  const cap = $('#cap'); if (FX.home && cap.parentElement !== FX.home) FX.home.insertBefore(cap, FX.home.querySelector('.hp') || null);
+  FX.kind = null; FX.hint = null;
+  setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, reduce ? 0 : 220);
+}
+function fxAutoClose(ms){ clearTimeout(FX.autoT); FX.autoT = setTimeout(closeFx, ms); }
+function buildFx(){
+  const el = mk('div', 'fx'); el.id = 'fx'; el.hidden = true;
+  el.innerHTML = `<div class="fx-back"></div><section class="fx-card" role="dialog" aria-modal="false" aria-label="Primo piano">
+    <header class="fx-top"><span class="fx-title"></span><button type="button" class="fx-x" aria-label="Chiudi">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="fx-body"></div><div class="fx-say"></div></section>`;
+  document.body.appendChild(el);
+  el.querySelector('.fx-back').onclick = closeFx; el.querySelector('.fx-x').onclick = closeFx;
+  el.querySelector('.fx-card').addEventListener('pointerdown', () => clearTimeout(FX.autoT), { passive:true });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeFx(); });
+  const corner = (sel, kind) => { const c = document.querySelector(sel); if (!c) return; c.classList.add('tap'); c.setAttribute('role', 'button'); c.tabIndex = 0;
+    c.onclick = () => openFx(kind); c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFx(kind); } }; };
+  corner('.rx-c.tl', 'traffico'); corner('.rx-c.tr', 'sistema'); corner('.rx-c.bl', 'coda'); corner('.rx-c.br', 'telefoni');
+}
+
 let unlockedFocus = false;
 function start(){
-  build(); RX.init(); hook();
+  build(); RX.init(); hook(); buildFx();
   setTimeout(() => { unlockedFocus = true; }, 1500);
   // l'app scrive document.body.className in più punti (stato, dettatura): la classe della vista si rimette subito
   new MutationObserver(() => { const b = document.body.classList; if (!b.contains('v-hud') && !b.contains('v-chat')){ b.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); RX.run(); } })
@@ -857,7 +1036,7 @@ function start(){
     document.addEventListener('pointerup', () => { DeviceOrientationEvent.requestPermission().then(r => store.set('gyroAsk', r)).catch(() => {}); }, { once:true });
   $('#rxfx').addEventListener('pointerdown', () => { if (FOC.on) clearFocus(); }, { passive:true });   // un tocco sul reattore: vista intera
   focusSetting();
-  window.HUD = { tick, setView, render, D, RX, focusQuestion, focusAnswer, clearFocus };
+  window.HUD = { tick, setView, render, D, RX, focusQuestion, focusAnswer, clearFocus, openFx, closeFx };
 }
 start();
 })();
