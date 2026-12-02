@@ -45,6 +45,7 @@ function build(){
     <section class="hp" id="hpSys"><i class="scan"></i><h3>Sistema<small id="sysSub">60 minuti</small></h3><div class="sy-g" id="syg"></div>
       <div class="svc" id="svc"></div><div class="evy" id="evy"></div></section>`;
   main.insertBefore(c, main.firstChild); main.appendChild(L); main.appendChild(R);
+  [...document.querySelectorAll('.hp')].forEach((p, i) => { p.style.setProperty('--i', i); p.appendChild(mk('i', 'edge')); });
   const btn = mk('button', 'icon'); btn.id = 'btnView'; btn.type = 'button'; btn.title = 'Plancia o conversazione'; btn.setAttribute('aria-label', 'Plancia o conversazione');
   btn.innerHTML = `<svg class="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
     <svg class="i-hud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="3 2.2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>`;
@@ -54,37 +55,69 @@ function build(){
 }
 
 /* ---------- numeri che scorrono ---------- */
-function tween(node, to, fmt){
-  if (!node) return;
-  to = Number(to); if (!isFinite(to)){ node.textContent = '—'; delete node.dataset.v; return; }
-  const from = node.dataset.v === undefined ? to * .6 : Number(node.dataset.v); node.dataset.v = to;
-  if (reduce || Math.abs(from - to) < 1e-9){ node.textContent = fmt(to); return; }
-  const t0 = performance.now(), dur = 1000;
-  const step = now => { if (Number(node.dataset.v) !== to) return; const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    node.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
 const flash = id => { const s = $('#' + id); if (!s || reduce) return; s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); };
+/* EVELYN-HUD-v2: numeri a rulli (contachilometri): ogni cifra scorre fino al valore nuovo, da destra a sinistra; il primo giro parte da zero */
+function roll(node, str){
+  if (!node) return;
+  str = String(str);
+  if (reduce){ node.textContent = str; node.dataset.s = str; return; }
+  const prev = node.dataset.s; if (prev === str) return;
+  node.dataset.s = str;
+  const shape = x => String(x || '').replace(/\d/g, '0');
+  const apply = () => [...str].forEach((ch, i) => { const c = node._odo[i]; if (c){ c.style.transitionDelay = ((str.length - i) * 40) + 'ms'; c.style.transform = `translateY(${-Number(ch) * 10}%)`; } });
+  if (!node._odo || shape(prev) !== shape(str)){
+    node.textContent = ''; node.classList.add('odo'); node._odo = [];
+    for (const ch of str){
+      if (/\d/.test(ch)){ const d = mk('span', 'od'), col = mk('span', 'oc'); for (let k = 0; k <= 9; k++) col.appendChild(mk('span', '', String(k))); d.appendChild(col); node.appendChild(d); node._odo.push(col); }
+      else { node.appendChild(mk('span', 'os', ch)); node._odo.push(null); }
+    }
+    node.setAttribute('aria-label', str);
+    requestAnimationFrame(() => requestAnimationFrame(apply));
+  } else { node.setAttribute('aria-label', str); apply(); }
+  if (prev !== undefined){ node.classList.remove('bump'); void node.offsetWidth; node.classList.add('bump'); }
+}
+const rollNum = (node, v, fmt) => roll(node, v == null || !isFinite(Number(v)) ? '—' : fmt(Number(v)));
 
 /* ---------- reattore ---------- */
 const RX = (() => {
+  /* EVELYN-HUD-v2 «ologramma vivo»: onda a ogni aggiornamento, anello dei minuti che scatta, scie luminose degli SMS con l'arrivo al paese,
+     pacchetti di luce dagli agenti, flussi verso il centro mentre Evelyn pensa e raggi verso i dati che ha consultato, allarme rosso,
+     inclinazione 3D col giroscopio o col mouse. Bagliori pre-disegnati (niente shadowBlur), fermo fuori schermo e con «riduci animazioni». */
   let cv, ctx, box, S = 0, R = 0, C = 0, dpr = 1, raf = 0, on = false, last = 0, t0 = performance.now();
-  let rot = 0, orbit = 0, sweep = -Math.PI / 2, energy = .15, level = 0, boot = reduce ? 1 : 0, bootStart = 0;
+  let rot = 0, orbit = 0, sweep = -Math.PI / 2, energy = .15, level = 0, bootStart = 0, first = true;
   let bars = new Float32Array(60), barsT = new Float32Array(60), fails = new Float32Array(60), failsT = new Float32Array(60);
-  let pct = 0, pctT = 0, stato = 'ok', countries = [], agents = [], parts = [], pings = [], grid = null, vis = true, spawn = 0;
+  let pct = 0, pctT = 0, stato = 'ok', countries = [], agents = [], grid = null, vis = true, spawn = 0, rotOff = 0, tipSpark = 0, lastMin = 0;
+  let parts = [], pings = [], shocks = [], beams = [], packets = [], sparks = [], inflow = [], flashes = [], inAcc = 0;
+  const agentTs = new Map(), SPR = new Map();
   const STATE_E = { idle:.15, wake:.25, listening:.55, thinking:1, speaking:.6 };
+  const tilt = { x:0, y:0, tx:0, ty:0, base:null, src:'' };
   function init(){
     box = $('#rx'); cv = $('#rxfx'); ctx = cv.getContext('2d');
     new ResizeObserver(resize).observe(box); resize();
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { vis = es[0].isIntersecting; run(); }).observe(box);
     cv.addEventListener('pointerup', tap);
+    if (!reduce){
+      addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || tilt.src === 'gyro') return; const r = box.getBoundingClientRect();
+        tilt.src = 'mouse'; tilt.ty = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width * .8))) * 7;
+        tilt.tx = -Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (r.height * .8))) * 7; }, { passive:true });
+      addEventListener('deviceorientation', e => { if (e.gamma == null || e.beta == null) return; tilt.src = 'gyro';
+        if (tilt.base === null) tilt.base = e.beta; tilt.base += (e.beta - tilt.base) * .004;          // la posizione «di riposo» segue piano la mano
+        tilt.ty = Math.max(-9, Math.min(9, e.gamma * .35)); tilt.tx = Math.max(-9, Math.min(9, -(e.beta - tilt.base) * .35)); }, { passive:true });
+    }
   }
   function resize(){
     dpr = Math.min(devicePixelRatio || 1, 2); S = box.clientWidth; R = S / 2; C = S / 2;
     if (!S) return; cv.width = S * dpr; cv.height = S * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); grid = null;
     if (!on) draw(performance.now(), true);
   }
-  function rgba(c, a){ return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  function sprite(c){   // bagliore pre-disegnato per colore
+    const k = c.join(','); let s = SPR.get(k); if (s) return s;
+    s = document.createElement('canvas'); s.width = s.height = 64; const x = s.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.16, `rgba(${k},.95)`); g.addColorStop(.42, `rgba(${k},.3)`); g.addColorStop(1, `rgba(${k},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); SPR.set(k, s); return s;
+  }
+  const glow = (c, x, y, r, a = 1) => { ctx.globalAlpha = a; ctx.drawImage(sprite(c), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; };
   function stateCol(){ const b = document.body.classList; return b.contains('s-listening') ? [142,240,193] : b.contains('s-thinking') ? [242,179,91] : b.contains('s-wake') ? [107,140,255] : accent(); }
   function drawGrid(){
     const g = document.createElement('canvas'); g.width = S * dpr; g.height = S * dpr; const x = g.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -96,10 +129,18 @@ const RX = (() => {
     x.setLineDash([]);
     grid = g;
   }
+  const cPos = (c, r = R * .5) => [C + Math.cos(c.a) * r, C + Math.sin(c.a) * r];
   function set(d){
     const f = d.flusso && d.flusso.minuti || [];
-    const sent = f.map(m => m.sent), mx = Math.max(10, ...sent);
-    for (let i = 0; i < 60; i++){ const m = f[f.length - 60 + i]; barsT[i] = m ? m.sent / mx : 0; const fr = m ? (m.fail || 0) / Math.max(1, m.sent) : 0; failsT[i] = fr >= .05 ? Math.min(1, fr) : 0; }
+    const mx = Math.max(10, ...f.map(m => m.sent));
+    const lastTs = f.length ? f[f.length - 1].ts : 0;
+    if (lastMin && lastTs > lastMin && !reduce){   // minuti nuovi: l'anello scatta e la barra nuova cresce da zero
+      const k = Math.min(60, Math.round((lastTs - lastMin) / 60)) || 1;
+      bars.copyWithin(0, k); fails.copyWithin(0, k); bars.fill(0, 60 - k); fails.fill(0, 60 - k); rotOff += k; tipSpark = 1;
+    }
+    lastMin = lastTs;
+    for (let i = 0; i < 60; i++){ const m = f[f.length - 60 + i]; barsT[i] = m ? m.sent / mx : 0;
+      const fr = m ? (m.fail || 0) / Math.max(1, m.sent) : 0; failsT[i] = fr >= .05 ? Math.min(1, fr) : 0; }
     pctT = d.oggi && d.oggi.pct != null ? d.oggi.pct / 100 : 0;
     stato = d.stato || 'ok';
     const rete = (d.rete && d.rete.paesi || []).filter(p => p.coda > 0 || p.al_min).slice(0, 8);
@@ -110,63 +151,99 @@ const RX = (() => {
     countries.forEach(c => { if (!prev.has(c.iso)) c.a = c.aT; });
     const totMin = countries.reduce((s, c) => s + (c.al_min || 0), 0);
     countries.forEach(c => { c.share = totMin ? (c.al_min || 0) / totMin : (c.coda ? 1 / countries.length : 0); });
-    const last = f[f.length - 1] || {};
-    spawn = reduce ? 0 : Math.max(.25, Math.min(9, (last.sent || 0) / 60 * 1.2));
-    D.failRate = last.sent ? Math.min(.5, (last.fail || 0) / last.sent) : 0;
-    agents = (d.squadra || []).map((a, i) => ({ id:a.id, nome:a.nome, stato:a.stato || 'idle', run:!!a.lavora, i }));
+    const lm = f[f.length - 1] || {};
+    spawn = reduce ? 0 : Math.max(.25, Math.min(9, (lm.sent || 0) / 60 * 1.2));
+    D.failRate = lm.sent ? Math.min(.5, (lm.fail || 0) / lm.sent) : 0;
+    agents = (d.squadra || []).map((a, i) => {
+      const sc = ST_RGB[a.stato] || ST_RGB.idle, old = agentTs.get(a.id);
+      if (!first && a.ts && old !== undefined && a.ts !== old) packets.push({ i, t:0, col:sc });   // rapporto nuovo: pacchetto verso il centro
+      agentTs.set(a.id, a.ts);
+      return { id:a.id, nome:a.nome, stato:a.stato || 'idle', run:!!a.lavora, i };
+    });
+    if (!first) pulse();
+    first = false;
     if (!on) draw(performance.now(), true);
   }
-  function bezier(c, t){
-    const a0 = c.a, r0 = R * .34, r1 = R * .5;
-    const x0 = C + Math.cos(a0) * r0, y0 = C + Math.sin(a0) * r0, x1 = C + Math.cos(c.a) * r1, y1 = C + Math.sin(c.a) * r1;
-    const mx = (x0 + x1) / 2 - Math.sin(a0) * R * .05 * c.bend, my = (y0 + y1) / 2 + Math.cos(a0) * R * .05 * c.bend;
-    const u = 1 - t; return [u * u * x0 + 2 * u * t * mx + t * t * x1, u * u * y0 + 2 * u * t * my + t * t * y1];
+  function pulse(col){ if (!reduce) shocks.push({ t:0, col:col || null }); }
+  /* raggi verso i dati che Evelyn ha consultato (strumenti della risposta) */
+  const TOOL_T = [[/coda|capacit|paes|destin|sched|hold|davanti|ferm|rotta|vendor/, 'countries'], [/telefon|sim|esim|duck|chip|test|disposit|limit/, 'sims'],
+    [/squadra|rapport|missio|agente|collega|esperienza/, 'agents'], [/./, 'ring']];
+  function fire(tools){
+    if (reduce || !S) return [];
+    const kinds = [...new Set((tools || []).map(t => (TOOL_T.find(([re]) => re.test(String(t))) || [])[1]).filter(Boolean))];
+    let delay = 0;
+    for (const k of kinds){
+      let tg = [];
+      if (k === 'countries') tg = countries.slice(0, 5).map(c => ({ fn:() => cPos(c), hit:() => { c.glow = 1; } }));
+      else if (k === 'agents') tg = agents.map(g => ({ fn:() => [g.x || C, g.y || C], hit:() => { g.flash = 1; } }));
+      else if (k === 'sims') tg = [{ fn:() => [S - R * .12, S - R * .12], hit:() => {} }];
+      else tg = [{ fn:() => [C, C - R * .83], hit:() => { tipSpark = 1; } }, { fn:() => [C + R * .6, C + R * .55], hit:() => {} }];
+      tg.forEach((x, j) => beams.push(Object.assign(x, { t:-(delay + j * .08), col:accent() })));
+      delay += .22;
+    }
+    return kinds;
   }
   function draw(now, still){
     if (!S) return;
     const dt = Math.min(64, now - (last || now)) / 1000, time = (now - t0) / 1000; last = now;
-    if (!boot && !reduce){ bootStart = bootStart || now; }
-    const bk = reduce ? 1 : Math.min(1, (now - (bootStart || now)) / 1700), be = 1 - Math.pow(1 - bk, 3); boot = bk;
+    if (!bootStart) bootStart = now;
+    const bk = reduce ? 1 : Math.min(1, (now - bootStart) / 1700), be = 1 - Math.pow(1 - bk, 3);
     const st = Object.keys(STATE_E).find(k => document.body.classList.contains('s-' + k)) || 'idle';
-    energy += ((STATE_E[st] || .15) - energy) * Math.min(1, dt * 3); level *= Math.pow(.02, dt);
+    energy += ((STATE_E[st] || .15) - energy) * (reduce ? 1 : Math.min(1, dt * 3)); level *= Math.pow(.02, dt);
     rot += dt * (.05 + energy * .5); orbit += dt * .035; sweep += dt * (1.05 + energy * 1.5);
-    for (let i = 0; i < 60; i++){ bars[i] += (barsT[i] - bars[i]) * Math.min(1, dt * 4); fails[i] += (failsT[i] - fails[i]) * Math.min(1, dt * 4); }
-    pct += (pctT - pct) * Math.min(1, dt * 2.5);
-    const col = stateCol(), a = accent(), warnC = stato === 'bad' ? ST_RGB.bad : stato === 'warn' ? ST_RGB.warn : a;
+    rotOff += (0 - rotOff) * Math.min(1, dt * 5); if (Math.abs(rotOff) < .002) rotOff = 0; tipSpark = Math.max(0, tipSpark - dt * .8);
+    // con «riduci animazioni» (o disegno da fermo) i valori vanno subito al dato vero: niente rincorse che restano a metà
+    const k4 = reduce || still ? 1 : Math.min(1, dt * 4), k25 = reduce || still ? 1 : Math.min(1, dt * 2.5);
+    for (let i = 0; i < 60; i++){ bars[i] += (barsT[i] - bars[i]) * k4; fails[i] += (failsT[i] - fails[i]) * k4; }
+    pct += (pctT - pct) * k25;
+    const col = stateCol(), a = accent(), alarm = stato === 'bad', warnC = alarm ? ST_RGB.bad : stato === 'warn' ? ST_RGB.warn : a;
+    // inclinazione 3D (ologramma)
+    if (!reduce){ tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * 5); tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * 5);
+      box.style.setProperty('--tx', tilt.x.toFixed(2) + 'deg'); box.style.setProperty('--ty', tilt.y.toFixed(2) + 'deg');
+      box.style.setProperty('--sx', (50 + tilt.y * 4).toFixed(1) + '%'); box.style.setProperty('--sy', (38 - tilt.x * 4).toFixed(1) + '%'); }
     ctx.clearRect(0, 0, S, S);
     if (!grid) drawGrid();
     ctx.globalAlpha = be; ctx.drawImage(grid, 0, 0, S, S); ctx.globalAlpha = 1;
     // radar
     if (!reduce && ctx.createConicGradient){
-      const g = ctx.createConicGradient(sweep - .9, C, C); g.addColorStop(0, rgba(col, 0)); g.addColorStop(.14, rgba(col, .11 + energy * .06)); g.addColorStop(.145, rgba(col, 0)); g.addColorStop(1, rgba(col, 0));
+      const rc0 = alarm ? ST_RGB.bad : col, g = ctx.createConicGradient(sweep - .9, C, C);
+      g.addColorStop(0, rgba(rc0, 0)); g.addColorStop(.14, rgba(rc0, .11 + energy * .06)); g.addColorStop(.145, rgba(rc0, 0)); g.addColorStop(1, rgba(rc0, 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C, C, R * .9, 0, 6.283); ctx.arc(C, C, R * .47, 0, 6.283, true); ctx.fill();
-      ctx.strokeStyle = rgba(col, .35); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(C + Math.cos(sweep + .01) * R * .47, C + Math.sin(sweep + .01) * R * .47); ctx.lineTo(C + Math.cos(sweep + .01) * R * .9, C + Math.sin(sweep + .01) * R * .9); ctx.stroke();
+      ctx.strokeStyle = rgba(rc0, .35); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(C + Math.cos(sweep) * R * .47, C + Math.sin(sweep) * R * .47); ctx.lineTo(C + Math.cos(sweep) * R * .9, C + Math.sin(sweep) * R * .9); ctx.stroke();
     }
+    // onde: un aggiornamento dei dati attraversa il reattore
+    shocks = shocks.filter(s => { s.t += dt / 1.5; if (s.t >= 1) return false; const e = 1 - Math.pow(1 - s.t, 3), r = R * (.36 + e * .64), c = s.col || col;
+      ctx.strokeStyle = rgba(c, (1 - s.t) * .55); ctx.lineWidth = 1 + (1 - s.t) * 2.5; ctx.beginPath(); ctx.arc(C, C, r, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = rgba(c, (1 - s.t) * .18); ctx.lineWidth = 8 * (1 - s.t); ctx.beginPath(); ctx.arc(C, C, r - 5, 0, 6.283); ctx.stroke(); return true; });
+    const shockLit = shocks.length ? Math.max(...shocks.map(s => 1 - s.t)) : 0;
     // tacche esterne che girano
     const n = 120, rt = R * .94;
     ctx.lineWidth = 1;
     for (let i = 0; i < n * be; i++){ const an = i / n * 6.283 - rot * .15, long = i % 10 === 0, l = long ? R * .035 : R * .016;
-      ctx.strokeStyle = rgba(i % 30 === 0 ? warnC : col, long ? .55 : .22); ctx.beginPath(); ctx.moveTo(C + Math.cos(an) * rt, C + Math.sin(an) * rt); ctx.lineTo(C + Math.cos(an) * (rt - l), C + Math.sin(an) * (rt - l)); ctx.stroke(); }
+      const tc = alarm && (Math.floor(time * 2) % 2 === 0 || i % 30 === 0) ? ST_RGB.bad : (i % 30 === 0 ? warnC : col);
+      ctx.strokeStyle = rgba(tc, (long ? .55 : .22) + shockLit * .3); ctx.beginPath(); ctx.moveTo(C + Math.cos(an) * rt, C + Math.sin(an) * rt); ctx.lineTo(C + Math.cos(an) * (rt - l), C + Math.sin(an) * (rt - l)); ctx.stroke(); }
     ctx.setLineDash([R * .02, R * .05]); ctx.lineDashOffset = rot * R * .3; ctx.strokeStyle = rgba(col, .25);
     ctx.beginPath(); ctx.arc(C, C, R * .965, 0, 6.283 * be); ctx.stroke(); ctx.setLineDash([]);
-    if (energy > .7){   // pensa: archi che scandiscono
-      ctx.lineWidth = 2; ctx.strokeStyle = rgba(col, .6);
-      for (let k = 0; k < 3; k++){ const s0 = rot * 2.2 + k * 2.094; ctx.beginPath(); ctx.arc(C, C, R * .985, s0, s0 + .35); ctx.stroke(); }
+    if (energy > .7 || alarm){   // pensa (ambra) o allarme (rosso): archi che scandiscono il bordo
+      const ac = alarm && energy <= .7 ? ST_RGB.bad : col; ctx.lineWidth = 2; ctx.strokeStyle = rgba(ac, .65); ctx.lineCap = 'round';
+      for (let k = 0; k < 3; k++){ const s0 = rot * (alarm && energy <= .7 ? 1.4 : 2.2) + k * 2.094; ctx.beginPath(); ctx.arc(C, C, R * .985, s0, s0 + .35); ctx.stroke(); }
+      ctx.lineCap = 'butt';
     }
-    // SMS al minuto, ultimi 60 minuti (il più recente in alto)
+    // SMS al minuto, ultimi 60 minuti (il più recente in alto); scattano di uno quando arriva un minuto nuovo
     const r0 = R * .765, rl = R * .125, step = 6.283 / 60;
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, R * step * .38);
     for (let i = 0; i < 60; i++){
       if (i / 60 > be) break;
-      const an = -Math.PI / 2 + (i + 1) * step - step / 2, v = bars[i], len = Math.max(R * .012, v * rl), recent = i >= 57;
+      const pos = i + 1 + rotOff, an = -Math.PI / 2 + pos * step - step / 2, v = bars[i], len = Math.max(R * .012, v * rl), recent = i >= 57;
+      const fade = pos > 60 ? Math.max(0, 1 - (pos - 60)) : 1;
       const x0 = C + Math.cos(an) * r0, y0 = C + Math.sin(an) * r0, x1 = C + Math.cos(an) * (r0 + len), y1 = C + Math.sin(an) * (r0 + len);
-      ctx.strokeStyle = rgba(a, .25 + .55 * (i / 60) + (recent ? .2 : 0)); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      if (fails[i] > .04){ const fl = Math.max(R * .012, len * Math.min(1, fails[i] * 2)); ctx.strokeStyle = rgba(ST_RGB.bad, .85);
+      ctx.strokeStyle = rgba(a, (.25 + .55 * (i / 60) + (recent ? .2 : 0) + shockLit * .15) * fade); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      if (fails[i] > .04){ const fl = Math.max(R * .012, len * Math.min(1, fails[i] * 2)); ctx.strokeStyle = rgba(ST_RGB.bad, .85 * fade);
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(C + Math.cos(an) * (r0 + fl), C + Math.sin(an) * (r0 + fl)); ctx.stroke(); }
+      if (i === 59 && (tipSpark > 0 || recent)){ ctx.globalCompositeOperation = 'lighter'; glow(a, x1, y1, R * (.035 + tipSpark * .05), .5 + tipSpark * .5); ctx.globalCompositeOperation = 'source-over'; }
     }
     ctx.lineCap = 'butt';
-    // segno di «adesso» in alto
-    const nowA = -Math.PI / 2; ctx.fillStyle = rgba(col, .9); ctx.beginPath();
+    ctx.fillStyle = rgba(col, .9); ctx.beginPath();
     ctx.moveTo(C, C - R * .905); ctx.lineTo(C - R * .02, C - R * .935); ctx.lineTo(C + R * .02, C - R * .935); ctx.fill();
     // arco delle consegne di oggi (270°, apertura in basso)
     const ra = R * .6, a0 = Math.PI * .75, span = Math.PI * 1.5;
@@ -174,62 +251,98 @@ const RX = (() => {
     const pv = Math.max(0, Math.min(1, pct)) * be, pcol = pct >= .9 ? ST_RGB.ok : pct >= .7 ? a : ST_RGB.warn;
     if (pv > 0){
       ctx.strokeStyle = rgba(pcol, .9); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(C, C, ra, a0, a0 + span * pv); ctx.stroke(); ctx.lineCap = 'butt';
-      const ea = a0 + span * pv, ex = C + Math.cos(ea) * ra, ey = C + Math.sin(ea) * ra, gl = ctx.createRadialGradient(ex, ey, 0, ex, ey, R * .06);
-      gl.addColorStop(0, rgba(pcol, .9)); gl.addColorStop(1, rgba(pcol, 0)); ctx.fillStyle = gl; ctx.fillRect(ex - R * .06, ey - R * .06, R * .12, R * .12);
+      const ea = a0 + span * pv; ctx.globalCompositeOperation = 'lighter'; glow(pcol, C + Math.cos(ea) * ra, C + Math.sin(ea) * ra, R * (.05 + .015 * Math.sin(time * 3)), .9);
+      ctx.globalCompositeOperation = 'source-over';
     }
     ctx.textAlign = 'center'; ctx.fillStyle = rgba(pcol, .95); ctx.font = `600 ${Math.max(11, R * .07)}px "Chakra Petch",sans-serif`;
     ctx.fillText(pctT ? (Math.round(pct * 1000) / 10).toLocaleString('it-IT') + '%' : '—', C, C + ra - R * .015);
     ctx.fillStyle = rgba(a, .5); ctx.font = `500 ${Math.max(7, R * .034)}px "Chakra Petch",sans-serif`; ctx.fillText('CONSEGNATI', C, C + ra + R * .035);
-    // paesi: nodi sull'anello e SMS che partono dal centro
+    // paesi: SMS che partono dal centro con la scia, arrivo con un lampo
     const rc = R * .5;
     for (const c of countries){
-      c.a += (c.aT - c.a) * Math.min(1, dt * 2); c.sz += (c.szT - c.sz) * Math.min(1, dt * 2);
+      const k2 = reduce || still ? 1 : Math.min(1, dt * 2); c.a += (c.aT - c.a) * k2; c.sz += (c.szT - c.sz) * k2;
       c.glow = Math.max(0, (c.glow || 0) - dt * 1.4);
-      const ad = Math.abs(((sweep - c.a) % 6.283 + 6.283) % 6.283); if (ad < dt * 2 && !reduce){ c.glow = 1; pings.push({ x:C + Math.cos(c.a) * rc, y:C + Math.sin(c.a) * rc, t:0 }); }
-      if (!still && spawn){ c.acc = (c.acc || 0) + dt * spawn * c.share; while (c.acc >= 1 && parts.length < 140){ c.acc -= 1; parts.push({ c, t:0, v:.9 + Math.random() * .7, bend:Math.random() * 2 - 1, f:Math.random() < D.failRate }); } }
+      const ad = Math.abs(((sweep - c.a) % 6.283 + 6.283) % 6.283); if (ad < dt * 2 && !reduce){ c.glow = Math.max(c.glow, .6); const [px, py] = cPos(c); pings.push({ x:px, y:py, t:0 }); }
+      if (!still && spawn){ c.acc = (c.acc || 0) + dt * spawn * c.share; while (c.acc >= 1 && parts.length < 100){ c.acc -= 1; parts.push({ c, t:0, v:.9 + Math.random() * .7, bend:Math.random() * 2 - 1, f:Math.random() < D.failRate }); } }
     }
     ctx.globalCompositeOperation = 'lighter';
+    const curve = (c, bend, t, rA = R * .34, rB = rc) => { const x0 = C + Math.cos(c.a) * rA, y0 = C + Math.sin(c.a) * rA, x1 = C + Math.cos(c.a) * rB, y1 = C + Math.sin(c.a) * rB;
+      const mx = (x0 + x1) / 2 - Math.sin(c.a) * R * .05 * bend, my = (y0 + y1) / 2 + Math.cos(c.a) * R * .05 * bend, u = 1 - t;
+      return [u * u * x0 + 2 * u * t * mx + t * t * x1, u * u * y0 + 2 * u * t * my + t * t * y1]; };
     parts = parts.filter(p => {
-      p.t += dt * p.v; if (p.t >= 1){ if (!p.f) p.c.glow = Math.min(1, p.c.glow + .25); return false; }
+      p.t += dt * p.v;
+      if (p.t >= 1){ if (!p.f){ p.c.glow = Math.min(1, p.c.glow + .3); const [x, y] = cPos(p.c);
+          for (let k = 0; k < 3 && sparks.length < 60; k++){ const an = Math.random() * 6.283; sparks.push({ x, y, vx:Math.cos(an) * R * .25, vy:Math.sin(an) * R * .25, t:0, col }); } }
+        return false; }
       if (p.f && p.t > .7) return false;
-      const c = { a:p.c.a, bend:p.bend }, [x, y] = bezier(c, p.t), [x2, y2] = bezier(c, Math.max(0, p.t - .12)), pc = p.f ? ST_RGB.bad : col;
-      const lg = ctx.createLinearGradient(x2, y2, x, y); lg.addColorStop(0, rgba(pc, 0)); lg.addColorStop(1, rgba(pc, p.f ? .9 * (1 - p.t / .7) : .85));
-      ctx.strokeStyle = lg; ctx.lineWidth = Math.max(1, R * .008); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = rgba(pc, .9); ctx.beginPath(); ctx.arc(x, y, Math.max(1, R * .007), 0, 6.283); ctx.fill();
+      const [x, y] = curve(p.c, p.bend, p.t), [x2, y2] = curve(p.c, p.bend, Math.max(0, p.t - .16)), [x3, y3] = curve(p.c, p.bend, Math.max(0, p.t - .07)), pc = p.f ? ST_RGB.bad : col;
+      const al = p.f ? .9 * (1 - p.t / .7) : .8;   // scia in due tratti (senza un gradiente per particella a ogni fotogramma)
+      ctx.lineWidth = Math.max(1, R * .009); ctx.strokeStyle = rgba(pc, al * .25); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+      ctx.strokeStyle = rgba(pc, al * .7); ctx.beginPath(); ctx.moveTo(x3, y3); ctx.lineTo(x, y); ctx.stroke();
+      glow(pc, x, y, R * .022, p.f ? 1 - p.t / .7 : .95);
       return true;
     });
+    sparks = sparks.filter(s => { s.t += dt * 2.2; if (s.t >= 1) return false; s.x += s.vx * dt; s.y += s.vy * dt; glow(s.col, s.x, s.y, R * .012, 1 - s.t); return true; });
+    // Evelyn pensa: i dati affluiscono dal bordo verso il centro
+    if (!reduce && !still && energy > .8){ inAcc += dt * 14; while (inAcc >= 1 && inflow.length < 70){ inAcc -= 1; inflow.push({ a:Math.random() * 6.283, t:0, v:1.1 + Math.random() * .8 }); } }
+    inflow = inflow.filter(p => { p.t += dt * p.v; if (p.t >= 1) return false; const e = p.t * p.t, r1 = R * (.92 - e * .56), r2 = R * (.92 - Math.max(0, p.t - .12) ** 2 * .56);
+      const x = C + Math.cos(p.a) * r1, y = C + Math.sin(p.a) * r1, x2 = C + Math.cos(p.a) * r2, y2 = C + Math.sin(p.a) * r2;
+      ctx.strokeStyle = rgba(col, .4); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke(); glow(col, x, y, R * .016, .8); return true; });
     ctx.globalCompositeOperation = 'source-over';
     ctx.textAlign = 'center';
     for (const c of countries){
-      const x = C + Math.cos(c.a) * rc, y = C + Math.sin(c.a) * rc, rr = R * (.018 + c.sz * .03), slow = c.eta_min && c.eta_min > 120, ncol = slow ? ST_RGB.warn : col;
-      const gl = ctx.createRadialGradient(x, y, 0, x, y, rr * 3.2); gl.addColorStop(0, rgba(ncol, .35 + c.glow * .4)); gl.addColorStop(1, rgba(ncol, 0));
-      ctx.globalAlpha = be; ctx.fillStyle = gl; ctx.fillRect(x - rr * 3.2, y - rr * 3.2, rr * 6.4, rr * 6.4);
-      ctx.fillStyle = 'rgba(8,14,22,.85)'; ctx.strokeStyle = rgba(ncol, .9); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.fill(); ctx.stroke();
+      const [x, y] = cPos(c), rr = R * (.018 + c.sz * .03), slow = c.eta_min && c.eta_min > 120, ncol = slow ? ST_RGB.warn : col;
+      ctx.globalAlpha = be; ctx.globalCompositeOperation = 'lighter'; glow(ncol, x, y, rr * 3.4, .35 + c.glow * .55); ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = be; ctx.fillStyle = 'rgba(8,14,22,.85)'; ctx.strokeStyle = rgba(ncol, .9); ctx.lineWidth = 1.2 + c.glow; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.fill(); ctx.stroke();
       const cs = Math.cos(c.a), sn = Math.sin(c.a), out = rr + R * .045, lx = x + cs * out, ly = y + sn * out;   // etichetta fuori dal cerchio
       ctx.textAlign = cs > .35 ? 'left' : cs < -.35 ? 'right' : 'center';
       const dy = Math.abs(cs) > .8 ? -R * .005 : (sn < 0 ? -R * .06 : R * .04);
       ctx.fillStyle = rgba(ncol, .95); ctx.font = `600 ${Math.max(9, R * .05)}px "Chakra Petch",sans-serif`; ctx.fillText(c.iso, lx, ly + dy);
       if (c.coda){ ctx.fillStyle = rgba(a, .6); ctx.font = `500 ${Math.max(8, R * .04)}px "Chakra Petch",sans-serif`; ctx.fillText(kf(c.coda), lx, ly + dy + R * .045); }
-      ctx.textAlign = 'center';
-      ctx.globalAlpha = 1;
+      ctx.textAlign = 'center'; ctx.globalAlpha = 1;
     }
-    // squadra in orbita
+    // squadra in orbita: chi lavora ha gli elettroni, chi ha un rapporto nuovo manda un pacchetto al centro
     const ro = R * .69, ar = Math.max(7, R * .048);
     agents.forEach((g, i) => {
       const an = -Math.PI / 2 + orbit + i * 6.283 / Math.max(1, agents.length), x = C + Math.cos(an) * ro, y = C + Math.sin(an) * ro, sc = ST_RGB[g.stato] || ST_RGB.idle;
-      g.x = x; g.y = y; g.r = ar;
+      g.x = x; g.y = y; g.r = ar; g.flash = Math.max(0, (g.flash || 0) - dt * 1.5);
       const ad = Math.abs(((sweep - an) % 6.283 + 6.283) % 6.283); if (ad < dt * 2 && !reduce) pings.push({ x, y, t:0, c:sc });
       ctx.globalAlpha = be;
+      if (g.flash){ ctx.globalCompositeOperation = 'lighter'; glow(sc, x, y, ar * 3, g.flash); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = 'rgba(8,14,22,.92)'; ctx.strokeStyle = rgba(sc, .95); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, ar, 0, 6.283); ctx.fill(); ctx.stroke();
       if (g.run && !reduce){ ctx.strokeStyle = rgba(a, .95); ctx.lineWidth = 1.6; ctx.beginPath(); const s0 = time * 4 + i; ctx.arc(x, y, ar + 3.5, s0, s0 + 2.2); ctx.stroke();
-        if ((time + i * .7) % 3 < .6){ const k = ((time + i * .7) % 3) / .6, bx = x + (C - x) * k * .55, by = y + (C - y) * k * .55; ctx.fillStyle = rgba(a, 1 - k); ctx.beginPath(); ctx.arc(bx, by, 1.8, 0, 6.283); ctx.fill(); } }
+        ctx.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < 2; k++){ const ea = time * 3.2 + k * Math.PI + i; glow(a, x + Math.cos(ea) * (ar + 6), y + Math.sin(ea) * (ar + 6) * .55, 4, .9); }
+        ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = rgba(sc, 1); ctx.font = `600 ${Math.max(9, ar * 1.05)}px "Chakra Petch",sans-serif`; ctx.fillText(g.nome.charAt(0), x, y + ar * .38);
       ctx.globalAlpha = 1;
     });
-    // increspature del radar
+    ctx.globalCompositeOperation = 'lighter';
+    packets = packets.filter(p => {
+      p.t += dt / 1.1; const g = agents[p.i]; if (!g || g.x === undefined) return false;
+      if (p.t >= 1){ flashes.push({ t:0, col:p.col }); return false; }
+      const e = p.t < .5 ? 2 * p.t * p.t : 1 - Math.pow(-2 * p.t + 2, 2) / 2, mx = (g.x + C) / 2 + (g.y - C) * .35, my = (g.y + C) / 2 - (g.x - C) * .35, u = 1 - e;
+      const x = u * u * g.x + 2 * u * e * mx + e * e * C, y = u * u * g.y + 2 * u * e * my + e * e * C;
+      for (let k = 1; k <= 5; k++){ const e2 = Math.max(0, e - k * .035), u2 = 1 - e2; glow(p.col, u2 * u2 * g.x + 2 * u2 * e2 * mx + e2 * e2 * C, u2 * u2 * g.y + 2 * u2 * e2 * my + e2 * e2 * C, R * .02 * (1 - k / 7), .5 * (1 - k / 6)); }
+      glow(p.col, x, y, R * .035, 1); return true;
+    });
+    // raggi verso i dati consultati
+    beams = beams.filter(b => {
+      b.t += dt; if (b.t < 0) return true;
+      const dur = .55, p = Math.min(1, b.t / dur), [tx, ty] = b.fn(), an = Math.atan2(ty - C, tx - C), sx = C + Math.cos(an) * R * .34, sy = C + Math.sin(an) * R * .34;
+      const e = 1 - Math.pow(1 - p, 3), hx = sx + (tx - sx) * e, hy = sy + (ty - sy) * e, fade = b.t > dur ? Math.max(0, 1 - (b.t - dur) / .45) : 1;
+      if (p >= 1 && !b.hitDone){ b.hitDone = true; b.hit(); pings.push({ x:tx, y:ty, t:0, c:b.col }); }
+      if (fade <= 0) return false;
+      const lg = ctx.createLinearGradient(sx, sy, hx, hy); lg.addColorStop(0, rgba(b.col, .05 * fade)); lg.addColorStop(1, rgba(b.col, .95 * fade));
+      ctx.strokeStyle = lg; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+      glow(b.col, hx, hy, R * (p < 1 ? .035 : .06 * fade), fade); return true;
+    });
+    // il centro si illumina quando riceve un pacchetto
+    flashes = flashes.filter(f => { f.t += dt * 1.6; if (f.t >= 1) return false; glow(f.col, C, C, R * (.38 + f.t * .1), (1 - f.t) * .55);
+      ctx.strokeStyle = rgba(f.col, (1 - f.t) * .7); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(C, C, R * (.36 + f.t * .08), 0, 6.283); ctx.stroke(); return true; });
+    ctx.globalCompositeOperation = 'source-over';
     pings = pings.filter(p => { p.t += dt * 1.3; if (p.t >= 1) return false; ctx.strokeStyle = rgba(p.c || col, (1 - p.t) * .55); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(p.x, p.y, R * (.02 + p.t * .07), 0, 6.283); ctx.stroke(); return true; });
-    // voce: anello che vibra
     if (level > .02){ ctx.strokeStyle = rgba(col, .25 + level * .5); ctx.lineWidth = 1.5; ctx.beginPath();
       for (let i = 0; i <= 96; i++){ const an = i / 96 * 6.283, rr = R * (.455 + level * .04 * Math.sin(i * 1.9 + time * 9)); const x = C + Math.cos(an) * rr, y = C + Math.sin(an) * rr; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); }
@@ -241,45 +354,49 @@ const RX = (() => {
     else if (!want && on){ on = false; if (raf) cancelAnimationFrame(raf); raf = 0; draw(performance.now(), true); }
   }
   function tap(e){
-    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * S / r.width, y = (e.clientY - r.top) * S / r.height;
     const g = agents.find(g => g.x !== undefined && Math.hypot(g.x - x, g.y - y) < g.r + 12);
-    if (g){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} handleUser(`Cosa dice ${g.nome}?`, [], { quick:false }); return; }
-    const rc = R * .5, c = countries.find(c => Math.hypot(C + Math.cos(c.a) * rc - x, C + Math.sin(c.a) * rc - y) < R * .09);
-    if (c){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} handleUser(`Com'è la coda verso ${c.iso}?`, [], { quick:true }); }
+    if (g){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} g.flash = 1; handleUser(`Cosa dice ${g.nome}?`, [], { quick:false }); return; }
+    const c = countries.find(c => { const [cx, cy] = cPos(c); return Math.hypot(cx - x, cy - y) < R * .09; });
+    if (c){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} c.glow = 1; handleUser(`Com'è la coda verso ${c.iso}?`, [], { quick:true }); }
   }
-  return { init, set, run, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; boot = 0; } };
+  return { init, set, run, pulse, fire, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; } };
 })();
 
 /* ---------- pannelli ---------- */
 function renderCorners(d){
   const f = d.flusso && d.flusso.minuti || [], last = f[f.length - 1];
-  tween($('#rxSpm'), last ? last.sent : NaN, v => nf(v));
+  rollNum($('#rxSpm'), last ? last.sent : null, v => nf(v));
   if (f.length){ const avg = f.reduce((s, m) => s + m.sent, 0) / f.length, fl = last.fail || 0;
     $('#rxSpmS').textContent = fl >= .5 ? `falliti ${nf(fl, 1)}/min` : `media 60′ ${nf(avg)}`; } else $('#rxSpmS').textContent = 'nessun dato';
-  tween($('#rxQ'), last ? last.held : (d.rete ? (d.rete.paesi || []).reduce((s, p) => s + p.coda, 0) : NaN), v => kf(v));
+  rollNum($('#rxQ'), last ? last.held : (d.rete ? (d.rete.paesi || []).reduce((s, p) => s + p.coda, 0) : null), v => kf(v));
   const pa = (d.rete && d.rete.paesi || []).filter(p => p.coda > 0);
   $('#rxQS').textContent = pa.length ? `${pa.length} ${pa.length === 1 ? 'paese' : 'paesi'} in attesa` : 'niente in attesa';
   const sims = last ? last.sims : d.rete && d.rete.sim_pronte;
-  tween($('#rxSims'), sims, v => nf(v));
+  rollNum($('#rxSims'), sims, v => nf(v));
   const t = d.telefoni; $('#rxSimsS').textContent = t ? `${nf(t.online)} telefoni online` : '';
   $('#rx').classList.toggle('bad', d.stato === 'bad'); $('#rx').classList.toggle('warn', d.stato === 'warn');
 }
 function renderOggi(d){
   const o = d.oggi || {}, h = d.ore;
-  tween($('#kSms'), o.sms, v => kf(v));
+  rollNum($('#kSms'), o.sms, v => kf(v));
   if (h){ const ieri = h.ieri.slice(0, h.ora + 1).reduce((a, b) => a + b, 0), dif = ieri ? Math.round((o.sms - ieri) * 100 / ieri) : null;
     const s = $('#kSmsS'); s.textContent = dif === null ? '' : `${dif >= 0 ? '+' : ''}${dif}% su ieri`; s.title = "rispetto a ieri alla stessa ora"; s.className = dif === null ? '' : dif >= 0 ? 'up' : 'down'; }
-  tween($('#kPct'), o.pct, v => nf(v, 1) + '%');
+  rollNum($('#kPct'), o.pct, v => nf(v, 1) + '%');
   $('#kPctS').textContent = o.falliti ? `${nf(o.falliti)} falliti` : (o.sms ? 'nessun fallito' : '');
-  tween($('#kMar'), o.margine, v => eur(v));
+  rollNum($('#kMar'), o.margine, v => eur(v));
   $('#kMarS').textContent = o.ricavo ? `ricavo ${eur(o.ricavo)}` : '';
   $('#oggiSub').textContent = 'UTC';
   const box = $('#hrs');
   if (h){
-    if (box.children.length !== 24){ box.innerHTML = ''; for (let i = 0; i < 24; i++){ const b = mk('i'); b.append(mk('span', 'y'), mk('span', 't')); box.appendChild(b); } }
+    let fresh = false;
+    if (box.children.length !== 24){ fresh = true; box.innerHTML = ''; for (let i = 0; i < 24; i++){ const b = mk('i'); b.append(mk('span', 'y'), mk('span', 't')); box.appendChild(b); } }
     const mx = Math.max(1, ...h.oggi, ...h.ieri);
+    const setH = () => [...box.children].forEach((b, i) => { const y = b.querySelector('.y'), t = b.querySelector('.t');
+      y.style.transitionDelay = t.style.transitionDelay = fresh ? (i * 22) + 'ms' : '0ms';
+      y.style.height = (h.ieri[i] / mx * 100) + '%'; t.style.height = (h.oggi[i] / mx * 100) + '%'; });
+    if (fresh && !reduce) requestAnimationFrame(() => requestAnimationFrame(setH)); else setH();
     [...box.children].forEach((b, i) => {
-      b.querySelector('.y').style.height = (h.ieri[i] / mx * 100) + '%'; b.querySelector('.t').style.height = (h.oggi[i] / mx * 100) + '%';
       b.className = i === h.ora ? 'now' : i > h.ora ? 'fut' : ''; b.title = `${String(i).padStart(2, '0')}:00 · oggi ${nf(h.oggi[i])} · ieri ${nf(h.ieri[i])}`;
     });
   }
@@ -289,7 +406,11 @@ function renderWatch(d){
   if (ul.dataset.k === key) return; ul.dataset.k = key; ul.innerHTML = '';
   $('#watchSub').textContent = g.length ? `${g.length}` : '';
   if (!g.length){ const li = mk('li', 'none'); li.textContent = '✓ Niente da guardare adesso'; ul.appendChild(li); return; }
-  for (const v of g){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false }); ul.appendChild(li); }
+  D.seenUrg = D.seenUrg || new Set();
+  for (const v of g){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false });
+    if (D.data && v.prio === 0 && !D.seenUrg.has(v.id) && D.seenUrg.size) li.classList.add('fresh');
+    ul.appendChild(li); }
+  g.filter(v => v.prio === 0).forEach(v => D.seenUrg.add(v.id)); D.seenUrg.add('_');
   flash('hpWatch');
 }
 function renderPaesi(d){
@@ -306,7 +427,7 @@ function renderPaesi(d){
       e.querySelector('.f').innerHTML = ''; e.querySelector('.f').append(document.createTextNode(p.flag || ''), mk('small', '', p.iso));
       e.querySelector('.bar i').style.width = Math.max(2, p.coda / mx * 100) + '%';
       e.querySelector('.bar i').style.setProperty('--spd', p.al_min ? Math.max(.35, Math.min(4, 30 / p.al_min)) + 's' : '0s');
-      e.querySelector('.n').textContent = p.coda ? kf(p.coda) : '0';
+      roll(e.querySelector('.n'), p.coda ? kf(p.coda) : '0');
       const eta = p.eta_min ? (p.eta_min >= 90 ? `~${nf(p.eta_min / 60, 1)} h` : `~${Math.round(p.eta_min)} min`) : '';
       e.querySelector('.m').textContent = [`${p.pronte} SIM pronte`, p.al_min ? `${nf(p.al_min, 1)}/min` : (p.coda ? 'fermo' : ''), eta].filter(Boolean).join(' · ');
       e.classList.toggle('stop', !!p.coda && !p.al_min); e.classList.toggle('slow', !!(p.eta_min && p.eta_min > 120));
@@ -460,6 +581,7 @@ function capTools(list){
 function bootLines(d){
   if (D.booted || reduce || sessionStorage.getItem('hudBoot')){ D.booted = true; return; }
   D.booted = true; sessionStorage.setItem('hudBoot', '1'); RX.rebootAnim();
+  document.body.classList.add('hboot'); setTimeout(() => document.body.classList.remove('hboot'), 2600);
   const t = $('#capT'); if (!t) return;
   CAP.booting = true; clearInterval(CAP.typing);
   const f = d.flusso, sq = (d.squadra || []).length, lines = [
@@ -504,7 +626,10 @@ function hook(){
   const _gw = gwAction;
   gwAction = async function(name){
     const d = await _gw.apply(this, arguments);
-    try{ if (name === 'agente/chiedi' && d){ capTools(d.strumenti); if (D.view === 'hud' && D.ok) setTimeout(tick, 1500); } }catch(e){}
+    try{ if (name === 'agente/chiedi' && d){ capTools(d.strumenti);
+      const kinds = RX.fire(d.strumenti), PANEL = { countries:'hpPaesi', sims:'hpSys', agents:'hpTeam', ring:'hpOggi' };
+      kinds.forEach((k, i) => setTimeout(() => flash(PANEL[k]), 450 + i * 220));
+      if (D.view === 'hud' && D.ok) setTimeout(tick, 1500); } }catch(e){}
     return d;
   };
   const _conf = addConfirm;
@@ -524,7 +649,7 @@ function start(){
   clock(); setInterval(() => { if (D.view === 'hud' && document.visibilityState === 'visible') clock(); }, 1000);
   document.addEventListener('visibilitychange', () => { RX.run(); if (document.visibilityState === 'visible' && D.view === 'hud') tick(); });
   lastBot();
-  window.HUD = { tick, setView, render, D };
+  window.HUD = { tick, setView, render, D, RX };
 }
 start();
 })();
