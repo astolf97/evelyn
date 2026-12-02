@@ -45,6 +45,27 @@ body.v-hud.s-listening .rx-core .nnwrap{animation:rxbreathe 1.6s ease-in-out inf
 .rx.bad .rx-c::before{border-color:color-mix(in srgb,var(--danger) 70%,transparent)}
 .rx.warn .rx-c::before{border-color:color-mix(in srgb,var(--amber) 60%,transparent)}
 
+/* EVELYN-TOUR-v1: lente circolare con la scena che la telecamera sposta, riquadro del giro, pannello inquadrato */
+.rx-clip{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.rx-stage{position:absolute;inset:0;transform-origin:0 0}
+body.touring .rx-c{opacity:.4;transition:opacity .5s}
+.rx-c{transition:opacity .5s}
+.rx-call{position:absolute;z-index:5;left:50%;bottom:7%;width:min(84%,340px);transform:translateX(-50%) translateZ(50px);pointer-events:none;--cc:var(--cyan)}
+.rx-call[hidden]{display:none}
+.rx-lead{position:absolute;left:50%;bottom:100%;width:1.5px;margin-left:-.75px;background:linear-gradient(to top,var(--cc),transparent);
+  transform:scaleY(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.rx-cc{padding:9px 13px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--cc) 55%,transparent);
+  background:rgba(6,12,20,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  clip-path:inset(0 100% 0 0 round 12px);transition:clip-path .5s cubic-bezier(.16,1,.3,1) .12s,opacity .2s;opacity:0}
+.rx-call.on .rx-lead{transform:scaleY(1)}
+.rx-call.on .rx-cc{clip-path:inset(0 0 0 0 round 12px);opacity:1}
+.rx-cc .k{display:block;font-family:var(--display);font-weight:600;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cc);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rx-cc b{display:block;font-family:var(--display);font-weight:600;font-size:1.25rem;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rx-cc p{margin:2px 0 0;font-size:.8rem;line-height:1.38;color:var(--dim);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hp.focus{border-color:color-mix(in srgb,var(--cyan) 50%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--cyan) 8%,rgba(16,30,46,.62)),rgba(9,16,26,.42))}
+.hp{transition:border-color .5s,background .5s}
+
 /* numeri a rulli (contachilometri) */
 .odo{display:inline-flex;align-items:flex-start;white-space:nowrap}
 .odo .od{display:inline-block;height:1.12em;overflow:hidden;line-height:1.12em}
@@ -231,4 +252,4 @@ body.v-hud #btnView .i-hud,body:not(.v-hud) #btnView .i-chat{display:none}
   body.v-hud .cap{display:none}
 }
 @media (max-width:400px){ .rx-c b{font-size:1.12rem} .kp b{font-size:1.25rem} }
-@media (prefers-reduced-motion:reduce){ .verdict.bad i,.verdict.flash,.cr .bar i,.livedot,.hrs i.now .t,.ag .av::after,.wl li.p0 i,.hp,.hp .edge,.rx-c,.wl li.fresh span{animation:none!important} .rx{transform:none} }
+@media (prefers-reduced-motion:reduce){ .rx-lead,.rx-cc{transition:none!important} .verdict.bad i,.verdict.flash,.cr .bar i,.livedot,.hrs i.now .t,.ag .av::after,.wl li.p0 i,.hp,.hp .edge,.rx-c,.wl li.fresh span{animation:none!important} .rx{transform:none} }

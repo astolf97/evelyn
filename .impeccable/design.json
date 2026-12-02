@@ -325,6 +325,11 @@
     "name": "riduci-animazioni",
     "value": "prefers-reduced-motion: reduce",
     "purpose": "Reattore fermo, valori subito giusti, niente movimento spaziale."
+   },
+   {
+    "name": "inquadratura",
+    "value": "telecamera con smorzamento ~0,4 s, mirino 700 ms, riquadro 500 ms, una scena ogni ≥2,2 s al ritmo della voce",
+    "purpose": "La plancia segue gli argomenti della conversazione."
    }
   ],
   "breakpoints": [
@@ -435,6 +440,11 @@
     "name": "The Short Scale Rule",
     "body": "Nella plancia esistono solo queste otto dimensioni (.62, .7, .8, .86, 1, 1.12, 1.25, 1.4rem): una dimensione nuova si aggiunge qui prima di usarla.",
     "section": "typography"
+   },
+   {
+    "name": "The Follow The Talk Rule",
+    "body": "La telecamera si muove solo per quello di cui si sta parlando adesso: niente giri automatici a vuoto.",
+    "section": "components"
    }
   ],
   "dos": [

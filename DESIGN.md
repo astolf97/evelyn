@@ -251,6 +251,11 @@ Ogni cifra scorre verticalmente fino al valore nuovo (1s, decelerazione morbida,
 - **Focus:** il bordo diventa d'accento.
 - **Campi nelle finestre:** fondo scuro rgba(5,11,19,.7), 12px, bordo d'accento al focus; interruttori a levetta al posto delle caselle.
 
+### Inquadratura della conversazione
+Quando si parla con Evelyn la telecamera della lente segue gli argomenti: dalla domanda inquadra subito il primo (mentre pensa), dalla risposta passa a ognuno nell'ordine in cui viene nominato (paese, agente, traffico, consegne, coda, telefoni e SIM, sistema), al ritmo della voce, al massimo cinque per risposta; poi torna alla vista intera. La lente è un cerchio che ingrandisce fino a 2,3 volte con un mirino di quattro parentesi che si stringono sul dettaglio. In basso un riquadro scuro con il bordo del colore dell'argomento (accento o segnale) e una linea che sale al centro: titolo in etichetta maiuscola, numero grande che si decodifica, una o due righe di dettaglio. Il pannello corrispondente si illumina. Un tocco sul reattore torna alla vista intera; con «riduci animazioni» niente zoom, solo il riquadro.
+
+**The Follow The Talk Rule.** La telecamera si muove solo per quello di cui si sta parlando adesso: niente giri automatici a vuoto.
+
 ### Verdetto
 Una pillola sotto il reattore che dice lo stato in una riga: pallino e parola del colore di segnale («Tutto in ordine», «3 da guardare», «Urgente», «Servizio fermo») e accanto la cosa più importante. Un tocco chiede la situazione a Evelyn. Quando cambia manda un'onda del suo colore.
 

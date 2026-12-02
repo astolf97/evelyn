@@ -23,7 +23,8 @@ function build(){
   const main = document.querySelector('main');
   const c = mk('div', 'hudc'); c.id = 'hudC';
   c.innerHTML = `<div class="rx" id="rx" aria-label="Plancia del gateway">
-      <canvas id="rxfx" aria-hidden="true"></canvas><div class="rx-core" id="rxCore"></div>
+      <div class="rx-clip"><div class="rx-stage" id="rxStage"><canvas id="rxfx" aria-hidden="true"></canvas><div class="rx-core" id="rxCore"></div></div></div>
+      <div class="rx-call" id="rxCall" hidden><i class="rx-lead"></i><div class="rx-cc"><span class="k"></span><b></b><p></p></div></div>
       <div class="rx-c tl"><span>SMS / min</span><b id="rxSpm">—</b><small id="rxSpmS"></small></div>
       <div class="rx-c tr"><span>UTC</span><b id="rxClock">--:--:--</b><small class="lk" id="rxLink"><i></i><em>collego…</em></small></div>
       <div class="rx-c bl"><span>In coda</span><b id="rxQ">—</b><small id="rxQS"></small></div>
@@ -96,8 +97,11 @@ const RX = (() => {
   /* EVELYN-HUD-v3: viva ma leggera — se il telefono non sta dietro (fotogrammi oltre ~33 ms per 3 s) si passa a «leggero»: meno
      particelle, niente radar a gradiente, meno pixel; si torna pieni dopo 10 s fluidi. */
   const Q = { lite:false, ema:16, slowSince:0, fastSince:0 };
+  /* EVELYN-FOCUS-v1: telecamera della lente (zoom e spostamento della scena) e mirino sul dettaglio inquadrato */
+  const cam = { x:0, y:0, z:1, tx:null, ty:null, tz:1, follow:null, boost:1, applied:'' };
+  let lock = null, stage = null;
   function init(){
-    box = $('#rx'); cv = $('#rxfx'); ctx = cv.getContext('2d');
+    box = $('#rx'); cv = $('#rxfx'); ctx = cv.getContext('2d'); stage = $('#rxStage');
     new ResizeObserver(resize).observe(box); resize();
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { vis = es[0].isIntersecting; run(); }).observe(box);
     cv.addEventListener('pointerup', tap);
@@ -111,7 +115,7 @@ const RX = (() => {
     }
   }
   function resize(){
-    dpr = Math.min(devicePixelRatio || 1, Q.lite ? 1.25 : 2); S = box.clientWidth; R = S / 2; C = S / 2;
+    dpr = Math.min(3, Math.min(devicePixelRatio || 1, Q.lite ? 1.25 : 2) * (Q.lite ? 1 : cam.boost)); S = box.clientWidth; R = S / 2; C = S / 2;
     if (!S) return; cv.width = S * dpr; cv.height = S * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); grid = null;
     if (!on) draw(performance.now(), true);
   }
@@ -205,6 +209,16 @@ const RX = (() => {
     for (let i = 0; i < 60; i++){ bars[i] += (barsT[i] - bars[i]) * k4; fails[i] += (failsT[i] - fails[i]) * k4; }
     pct += (pctT - pct) * k25;
     const col = stateCol(), a = accent(), alarm = stato === 'bad', warnC = alarm ? ST_RGB.bad : stato === 'warn' ? ST_RGB.warn : a;
+    // telecamera: si avvicina al dettaglio e lo tiene al centro della lente
+    if (stage){
+      if (cam.follow){ const [fx, fy] = cam.follow(); cam.tx = fx; cam.ty = fy; }
+      const tx = cam.tx == null ? C : cam.tx, ty = cam.ty == null ? C : cam.ty, kc = reduce || still ? 1 : Math.min(1, dt * 2.4);
+      cam.x += (tx - cam.x) * kc; cam.y += (ty - cam.y) * kc; cam.z += (cam.tz - cam.z) * kc;
+      if (!cam.x){ cam.x = tx; cam.y = ty; }
+      const z = Math.max(1, cam.z), ox = Math.min(0, Math.max(S - S * z, C - cam.x * z)), oy = Math.min(0, Math.max(S - S * z, C - cam.y * z));
+      const tr = z < 1.002 ? '' : `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px) scale(${z.toFixed(3)})`;
+      if (tr !== cam.applied){ stage.style.transform = tr; cam.applied = tr; }
+    }
     // inclinazione 3D (ologramma)
     if (!reduce){ tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * 5); tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * 5);
       box.style.setProperty('--tx', tilt.x.toFixed(2) + 'deg'); box.style.setProperty('--ty', tilt.y.toFixed(2) + 'deg');
@@ -345,6 +359,18 @@ const RX = (() => {
       ctx.strokeStyle = lg; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
       glow(b.col, hx, hy, R * (p < 1 ? .035 : .06 * fade), fade); return true;
     });
+    // mirino: quattro parentesi che si stringono sul dettaglio e un anello tratteggiato che gira
+    if (lock){
+      const [lx, ly] = lock.fn(), lt = (now - lock.t0) / 1000, le = reduce ? 1 : 1 - Math.pow(1 - Math.min(1, lt / .7), 3);
+      const rr = lock.r * (2.6 - 1.45 * le), arm = rr * .42, rotL = reduce ? 0 : time * .5, lc = lock.col || a;
+      ctx.strokeStyle = rgba(lc, .95 * le + .05); ctx.lineWidth = 1.6;
+      for (let k = 0; k < 4; k++){ const an = rotL + k * Math.PI / 2 + Math.PI / 4, cx0 = lx + Math.cos(an) * rr, cy0 = ly + Math.sin(an) * rr;
+        const a1 = an + Math.PI * .75, a2 = an - Math.PI * .75;
+        ctx.beginPath(); ctx.moveTo(cx0 + Math.cos(a1) * arm, cy0 + Math.sin(a1) * arm); ctx.lineTo(cx0, cy0); ctx.lineTo(cx0 + Math.cos(a2) * arm, cy0 + Math.sin(a2) * arm); ctx.stroke(); }
+      ctx.setLineDash([3, 5]); ctx.lineDashOffset = -time * 20; ctx.strokeStyle = rgba(lc, .45 * le); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(lx, ly, lock.r * 1.25, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      if (!reduce && lt < 1.2){ ctx.globalCompositeOperation = 'lighter'; glow(lc, lx, ly, lock.r * (1 + lt), Math.max(0, .5 - lt * .4)); ctx.globalCompositeOperation = 'source-over'; }
+    }
     // il centro si illumina quando riceve un pacchetto
     flashes = flashes.filter(f => { f.t += dt * 1.6; if (f.t >= 1) return false; glow(f.col, C, C, R * (.38 + f.t * .1), (1 - f.t) * .55);
       ctx.strokeStyle = rgba(f.col, (1 - f.t) * .7); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(C, C, R * (.36 + f.t * .08), 0, 6.283); ctx.stroke(); return true; });
@@ -368,7 +394,27 @@ const RX = (() => {
     const c = countries.find(c => { const [cx, cy] = cPos(c); return Math.hypot(cx - x, cy - y) < R * .09; });
     if (c){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} c.glow = 1; handleUser(`Com'è la coda verso ${c.iso}?`, [], { quick:true }); }
   }
-  return { init, set, run, pulse, fire, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; }, quality(){ return Q.lite ? 'leggera' : 'piena'; } };
+  /* focus({target:'ring'|'arc'|'core'|'country:NL'|'agent:nando', z}) inquadra un dettaglio; focus(null) torna alla vista intera */
+  function focus(spec){
+    let fn = null, r = R * .1, col = null;
+    if (spec){
+      const t = String(spec.target || 'core');
+      if (t === 'ring'){ fn = () => [C, C - R * .83]; r = R * .1; }
+      else if (t === 'arc'){ fn = () => [C, C + R * .56]; r = R * .11; }
+      else if (t === 'core'){ fn = () => [C, C]; r = R * .4; }
+      else if (t.startsWith('country:')){ const iso = t.slice(8), c = countries.find(x => x.iso === iso); if (c){ fn = () => cPos(c); r = R * (.03 + (c.sz || .5) * .03); } }
+      else if (t.startsWith('agent:')){ const id = t.slice(6), g = agents.find(x => x.id === id); if (g){ fn = () => [g.x || C, g.y || C]; r = Math.max(7, R * .048) * 1.5; col = ST_RGB[g.stato] || null; } }
+    }
+    const z = fn && !reduce ? Math.max(1, Math.min(2.4, spec.z || 1.6)) : 1;
+    cam.follow = fn && !reduce ? fn : null; cam.tz = z; if (!fn){ cam.tx = cam.ty = null; }
+    lock = fn ? { fn, r, col, t0:performance.now() } : null;
+    const nb = Q.lite || reduce ? 1 : Math.min(1.8, z);
+    if (Math.abs(nb - cam.boost) > .05){ cam.boost = nb; resize(); }   // più pixel quando si ingrandisce: la lente resta nitida
+    if (!on) draw(performance.now(), true);
+    return !!fn;
+  }
+  return { init, set, run, pulse, fire, focus, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; }, quality(){ return Q.lite ? 'leggera' : 'piena'; },
+    visible(){ return vis; } };
 })();
 
 /* ---------- pannelli ---------- */
@@ -628,7 +674,7 @@ function setView(v){
   const orb = $('#orb'), top = document.querySelector('.top');
   if (D.view === 'hud' && orb.parentElement.id !== 'rxCore') $('#rxCore').appendChild(orb);
   if (D.view !== 'hud' && orb.parentElement !== top) top.insertBefore(orb, top.firstChild);
-  store.set('hudView', D.view);
+  store.set('hudView', D.view); if (D.view !== 'hud') clearFocus();
   dispatchEvent(new Event('resize')); RX.run();
   if (D.view === 'hud'){ if (D.ok !== false) tick(); } else scrollLog();
   schedule();
@@ -640,8 +686,8 @@ function hook(){
   addMsg = function(kind, text){
     const el = _addMsg.apply(this, arguments);
     try{
-      if (kind === 'user') capQ(text);
-      else if (/^bot/.test(kind) && !/\bdim\b/.test(kind)) capType(text, /alert/.test(kind) ? 'alert' : '');
+      if (kind === 'user'){ capQ(text); focusQuestion(text); }
+      else if (/^bot/.test(kind) && !/\bdim\b/.test(kind)){ capType(text, /alert/.test(kind) ? 'alert' : ''); if (unlockedFocus) focusAnswer(text); }
       else if (kind === 'err') capType(text, 'alert');
     }catch(e){}
     return el;
@@ -649,7 +695,8 @@ function hook(){
   const _setState = setState;
   setState = function(s){   // setState riscrive le classi del body: si rimette la vista
     _setState.apply(this, arguments);
-    try{ document.body.classList.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); capThinking(s === 'thinking'); RX.run(); }catch(e){}
+    try{ document.body.classList.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); if (FOC.on) document.body.classList.add('touring');
+      capThinking(s === 'thinking'); RX.run(); }catch(e){}
   };
   const _gw = gwAction;
   gwAction = async function(name){
@@ -668,8 +715,135 @@ function hook(){
   meter = function(l){ _meter.apply(this, arguments); try{ RX.voice(l); }catch(e){} };
 }
 
+/* ---------- EVELYN-FOCUS-v1: la plancia segue la conversazione ----------
+   Dalla domanda (mentre Evelyn pensa) e dalla risposta (mentre la dice) si riconoscono gli argomenti — paesi, agenti, traffico,
+   consegne, coda, telefoni e SIM, sistema — e la telecamera della lente li inquadra uno dopo l'altro nell'ordine in cui vengono
+   nominati, al ritmo della voce; un riquadro li spiega con i numeri veri e il pannello corrispondente si illumina. Finita la
+   risposta resta qualche secondo sull'ultimo, poi torna la vista intera. Un tocco sul reattore la riporta subito alla vista intera. */
+const FOC = { timers:[], panel:null, on:false, holdT:null, ci:0 };
+const regionName = (() => { try{ const dn = new Intl.DisplayNames(['it'], { type:'region' }); return iso => { try{ return dn.of(iso === 'UK' ? 'GB' : iso); }catch(e){ return iso; } }; }catch(e){ return iso => iso; } })();
+const focusOn = () => store.get('hudFocus', true) !== false;
+const ALIAS = { GB:['regno unito', 'inghilterra', 'gran bretagna', 'uk', 'inglesi?'], NL:['olanda', 'paesi bassi', 'olandes[ei]'], DE:['germania', 'tedesc[ahie]'],
+  IE:['irlanda', 'irlandes[ei]'], IT:['italia', 'italian[aeio]'], BE:['belgio', 'belg[ae]'], CH:['svizzera', 'svizzer[aeio]'], FI:['finlandia'], NO:['norvegia'],
+  AT:['austria'], FR:['francia'], ES:['spagna'], PT:['portogallo'], GR:['grecia'], BG:['bulgaria'], CZ:['repubblica ceca'], PL:['polonia'], SE:['svezia'], DK:['danimarca'] };
+const T_RE = [
+  [/consegn|delivr|percentual|\b\d+[,.]?\d*\s?%/i, 'arc'],
+  [/sms al minuto|al minuto|ritmo|traffic|inviat|partit|velocit/i, 'ring'],
+  [/\bcod[ae]\b|in attesa|trattenut|held/i, 'queue'],
+  [/telefon|\bsim\b|esim|duck|chip/i, 'sims'],
+  [/servizi|carico della macchina|postgres|\bcpu\b|disco|memoria|rilasci/i, 'system'],
+  [/urgent|allarm|da guardare|problem/i, 'watch'],
+];
+const sceneOf = {
+  ring(d){ const f = d.flusso && d.flusso.minuti || []; if (!f.length) return null;
+    const last = f[f.length - 1], avg = f.reduce((s, m) => s + m.sent, 0) / f.length, peak = f.reduce((a, m) => m.sent > a.sent ? m : a, f[0]);
+    return { target:'ring', z:1.7, panel:'hpSys', k:'Traffico, ultimi 60 minuti', big:`${nf(last.sent)} SMS/min`,
+      lines:[`media ${nf(avg)} · picco ${nf(peak.sent)} alle ${hm(peak.ts)}`, last.fail >= .5 ? `${nf(last.fail, 1)} falliti al minuto · ${nf(last.sims)} SIM attive` : `${nf(last.sims)} SIM attive`] }; },
+  arc(d){ const o = d.oggi || {}; if (o.pct == null) return null;
+    return { target:'arc', z:1.8, panel:'hpOggi', k:'Consegne di oggi', big:`${nf(o.pct, 1)}%`, lines:[`${kf(o.consegnati)} consegnati su ${kf(o.sms)} SMS`, `${nf(o.falliti)} falliti · margine ${eur(o.margine)}`] }; },
+  country(d, iso){ const p = (d.rete && d.rete.paesi || []).find(x => x.iso === iso || (iso === 'GB' && x.iso === 'UK')); if (!p) return null;
+    const eta = p.eta_min ? (p.eta_min >= 90 ? `si svuota in ~${nf(p.eta_min / 60, 1)} h` : `si svuota in ~${Math.round(p.eta_min)} min`) : (p.coda && !p.al_min ? 'fermo: non parte niente' : '');
+    return { target:'country:' + p.iso, z:2.1, panel:'hpPaesi', k:`${p.flag || ''} ${regionName(p.iso)}`.trim(), big:p.coda ? `${kf(p.coda)} in coda` : 'niente in coda',
+      lines:[`${nf(p.pronte)} SIM pronte · ${p.al_min ? nf(p.al_min, 1) + ' al minuto' : 'nessun invio'}`, eta].filter(Boolean) }; },
+  queue(d){ const ps = (d.rete && d.rete.paesi || []).filter(p => p.coda > 0).sort((a, b) => b.coda - a.coda); return ps.length ? sceneOf.country(d, ps[0].iso) : null; },
+  agent(d, id){ const a = (d.squadra || []).find(x => x.id === id); if (!a) return null;
+    return { target:'agent:' + a.id, z:2.3, panel:'hpTeam', k:`${a.nome} · ${a.ruolo || ''}`.replace(/ · $/, ''),
+      big:a.lavora ? 'Al lavoro' : ({ ok:'Tutto bene', warn:'Da guardare', bad:'Problema' }[a.stato] || 'In attesa'), lines:[a.lavora ? a.lavora : (a.sintesi || 'In attesa del primo giro.')] }; },
+  sims(d){ const f = d.flusso && d.flusso.minuti || [], l = f[f.length - 1] || {}, t = d.telefoni || {}, r = d.rete || {};
+    return { target:'core', z:1, panel:'hpSys', k:'Telefoni e SIM', big:`${nf(l.sims != null ? l.sims : r.sim_pronte)} SIM attive`,
+      lines:[`${nf(t.online)} telefoni online · ${nf(t.offline)} spenti`, r.sim_tot ? `${nf(r.sim_pronte)} pronte su ${nf(r.sim_tot)}` : ''].filter(Boolean) }; },
+  system(d){ const f = d.flusso && d.flusso.minuti || [], f1 = f[f.length - 1] || {}, sv = d.servizi || {}, giu = Object.entries(sv).filter(([, x]) => x !== 'active').map(([u]) => u);
+    return { target:'core', z:1, panel:'hpSys', k:'Sistema', big:giu.length ? `${giu.length} ${giu.length === 1 ? 'servizio fermo' : 'servizi fermi'}` : 'Servizi attivi',
+      lines:[f1.load != null ? `carico ${nf(f1.load, 1)} su ${nf(d.flusso.ncpu)} CPU · Postgres ${nf(f1.pg)} query` : '', giu.join(', ')].filter(Boolean), col:giu.length ? ST_RGB.bad : null }; },
+  watch(d){ const g = d.guardare || []; if (!g.length) return null; const urg = g.filter(x => x.prio === 0);
+    return { target:'core', z:1, panel:'hpWatch', k:urg.length ? 'Urgente' : 'Da guardare', big:`${g.length} ${g.length === 1 ? 'cosa' : 'cose'}`, lines:[(urg[0] || g[0]).testo], col:urg.length ? ST_RGB.bad : ST_RGB.warn }; },
+};
+/* argomenti nominati nel testo, in ordine di comparsa: [{pos, scene}] (al massimo 4, senza ripetere lo stesso dettaglio di fila) */
+function topics(text, d){
+  const t = ' ' + String(text || '').toLowerCase() + ' ', hits = [];
+  if (!d) return [];
+  for (const p of (d.rete && d.rete.paesi || [])){
+    const iso = p.iso === 'UK' ? 'GB' : p.iso, esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const names = [esc(regionName(iso).toLowerCase()), ...(ALIAS[iso] || [])];   // gli alias sono già espressioni (inglesi?, olandes[ei])
+    const re = new RegExp('(?:^|[^a-zà-ù])(' + names.join('|') + ')(?![a-zà-ù])', 'i');
+    const m = re.exec(t); if (m) hits.push({ pos:m.index, key:'country:' + p.iso, scene:() => sceneOf.country(d, p.iso) });
+  }
+  for (const a of (d.squadra || [])){ const i = t.indexOf(a.nome.toLowerCase()); if (i >= 0) hits.push({ pos:i, key:'agent:' + a.id, scene:() => sceneOf.agent(d, a.id) }); }
+  for (const [re, k] of T_RE){ const m = re.exec(t); if (m) hits.push({ pos:m.index, key:k, scene:() => sceneOf[k](d) }); }
+  hits.sort((x, y) => x.pos - y.pos);
+  const out = [];
+  for (const h of hits){
+    if (h.key === 'queue' && hits.some(x => x.key.startsWith('country:'))) continue;   // «coda» con un paese nominato: basta il paese
+    const sc = h.scene(); if (!sc) continue;
+    if (out.length && out[out.length - 1].sc.target === sc.target) continue;
+    out.push({ pos:h.pos, sc }); if (out.length >= 5) break;
+  }
+  return out;
+}
+function scramble(node, text){
+  if (reduce){ node.textContent = text; return; }
+  const G = '0123456789ABCDEF#%/<>·', t0 = performance.now(), dur = 520;
+  const step = now => { if (node.dataset.t !== text) return; const k = Math.min(1, (now - t0) / dur), n = Math.floor(text.length * k);
+    node.textContent = text.slice(0, n) + [...text.slice(n)].map(ch => ch === ' ' ? ' ' : G[Math.floor(Math.random() * G.length)]).join('');
+    if (k < 1) requestAnimationFrame(step); else node.textContent = text; };
+  node.dataset.t = text; requestAnimationFrame(step);
+}
+function callout(sc){
+  const el = $('#rxCall'); if (!el) return;
+  if (!sc){ el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 260); return; }
+  el.hidden = false; el.classList.remove('on'); void el.offsetWidth;
+  el.style.setProperty('--cc', sc.col ? `rgb(${sc.col.join(',')})` : 'var(--cyan)');
+  el.querySelector('.k').textContent = sc.k; el.querySelector('p').textContent = sc.lines.join('\n');
+  scramble(el.querySelector('b'), sc.big);
+  const rx = $('#rx'), card = el.querySelector('.rx-cc'), lead = el.querySelector('.rx-lead');   // linea dal riquadro al centro della lente
+  requestAnimationFrame(() => { const top = card.getBoundingClientRect().top - rx.getBoundingClientRect().top; lead.style.height = Math.max(0, top - rx.clientHeight * .5 - 18) + 'px';
+    el.classList.add('on'); });
+}
+function focusPanel(id){
+  if (FOC.panel && $('#' + FOC.panel)) $('#' + FOC.panel).classList.remove('focus');
+  FOC.panel = id || null;
+  if (id && $('#' + id)){ $('#' + id).classList.add('focus'); flash(id); }
+}
+function showScene(sc){
+  if (!sc || D.view !== 'hud') return;
+  FOC.on = true; document.body.classList.add('touring');
+  RX.focus({ target:sc.target, z:sc.z }); callout(sc); focusPanel(sc.panel);
+}
+function clearFocus(){
+  FOC.timers.forEach(clearTimeout); FOC.timers = []; clearTimeout(FOC.holdT);
+  if (!FOC.on) return;
+  FOC.on = false; document.body.classList.remove('touring'); RX.focus(null); callout(null); focusPanel(null);
+}
+/* la domanda: mentre Evelyn pensa si inquadra subito il primo argomento */
+function focusQuestion(text){
+  if (!focusOn() || D.view !== 'hud' || !D.data) return;
+  FOC.timers.forEach(clearTimeout); FOC.timers = []; clearTimeout(FOC.holdT);
+  const tp = topics(text, D.data); if (tp.length){ showScene(tp[0].sc); FOC.holdT = setTimeout(clearFocus, 30000); }   // senza risposta: vista intera dopo 30 s
+}
+/* la risposta: gli argomenti uno dopo l'altro al ritmo della voce (o della scrittura se la voce è spenta) */
+function focusAnswer(text){
+  if (!focusOn() || D.view !== 'hud' || !D.data) return;
+  const tp = topics(text, D.data);
+  FOC.timers.forEach(clearTimeout); FOC.timers = []; clearTimeout(FOC.holdT);
+  if (!tp.length){ if (FOC.on) FOC.holdT = setTimeout(clearFocus, 6000); return; }
+  const len = Math.max(1, String(text).length), voice = settings.speak && !(tts && tts.mutedTurn);
+  const total = voice ? len / (13.5 * (settings.rate || 1)) * 1000 : Math.min(9000, 2400 + len * 25);
+  tp.forEach((b, i) => { const at = i === 0 ? 0 : Math.max(i * 2200, b.pos / len * total); FOC.timers.push(setTimeout(() => showScene(b.sc), at)); });
+  const lastAt = tp.length > 1 ? Math.max((tp.length - 1) * 2200, tp[tp.length - 1].pos / len * total) : 0;
+  FOC.holdT = setTimeout(clearFocus, Math.max(total, lastAt + 3000) + 3500);
+}
+function focusSetting(){   // interruttore nelle impostazioni, accanto alla plancia
+  const near = $('#sPlancia'); if (!near || $('#sHudFocus')) return;
+  const lab = mk('label', 'check'); const inp = mk('input'); inp.type = 'checkbox'; inp.id = 'sHudFocus'; inp.checked = focusOn();
+  lab.append(inp, ' La plancia inquadra quello di cui parla Evelyn');
+  inp.onchange = () => { store.set('hudFocus', inp.checked); if (!inp.checked) clearFocus(); };
+  near.closest('label').after(lab);
+}
+
+let unlockedFocus = false;
 function start(){
   build(); RX.init(); hook();
+  setTimeout(() => { unlockedFocus = true; }, 1500);
   // l'app scrive document.body.className in più punti (stato, dettatura): la classe della vista si rimette subito
   new MutationObserver(() => { const b = document.body.classList; if (!b.contains('v-hud') && !b.contains('v-chat')){ b.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); RX.run(); } })
     .observe(document.body, { attributes:true, attributeFilter:['class'] });
@@ -681,7 +855,9 @@ function start(){
   lastBot();
   if (!reduce && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && store.get('gyroAsk', '') !== 'denied')
     document.addEventListener('pointerup', () => { DeviceOrientationEvent.requestPermission().then(r => store.set('gyroAsk', r)).catch(() => {}); }, { once:true });
-  window.HUD = { tick, setView, render, D, RX };
+  $('#rxfx').addEventListener('pointerdown', () => { if (FOC.on) clearFocus(); }, { passive:true });   // un tocco sul reattore: vista intera
+  focusSetting();
+  window.HUD = { tick, setView, render, D, RX, focusQuestion, focusAnswer, clearFocus };
 }
 start();
 })();
