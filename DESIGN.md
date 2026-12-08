@@ -20,6 +20,18 @@ colors:
   line-strong: "rgba(150,190,230,.22)"
   holo-sheen: "rgba(200,235,255,.08)"
 typography:
+  hero:
+    fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
+    fontSize: "2.8rem"
+    fontWeight: 600
+    lineHeight: 1
+    fontFeature: "tnum"
+  target:
+    fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 600
+    lineHeight: 1.05
+    fontFeature: "tnum"
   display:
     fontFamily: "Chakra Petch, Segoe UI, system-ui, sans-serif"
     fontSize: "1.4rem"
@@ -178,6 +190,8 @@ Notte profonda e luce fredda: il colore esiste solo dove c'è un segnale.
 **Character:** Chakra Petch ha gli angoli tagliati da strumento di bordo e porta numeri, nomi ed etichette; IBM Plex Sans è chiaro e calmo e porta le frasi di Evelyn e tutto il testo da leggere.
 
 ### Hierarchy
+- **Hero** (600, 2.8rem, 1): solo il totale della coda in cima alla modalità coda da PC.
+- **Target** (600, 2rem, 1.05): il numero al centro di un bersaglio della coda (1.4rem nei bersagli sotto i 168px).
 - **Display** (600, 1.4rem, 1.1): numeri principali dei pannelli, cifre tabellari a rulli.
 - **Display piccolo** (600, 1.25rem, 1.05): numeri degli angoli del reattore e dei pannelli sotto i 400px.
 - **Title** (600, 1.12rem, 1.1, spaziatura .06em): nome di Evelyn nell'intestazione, titoli delle finestre.
@@ -187,7 +201,7 @@ Notte profonda e luce fredda: il colore esiste solo dove c'è un segnale.
 - **Small** (400, .86rem, 1.38): elenchi dei pannelli (da guardare, nomi della squadra), testo del verdetto.
 - **Caption** (400, .8rem, 1.38): righe di attività, sintesi della squadra, dettagli sotto i numeri.
 
-**The Short Scale Rule.** Nella plancia esistono solo queste otto dimensioni (.62, .7, .8, .86, 1, 1.12, 1.25, 1.4rem): una dimensione nuova si aggiunge qui prima di usarla.
+**The Short Scale Rule.** Nella plancia esistono solo queste dimensioni: otto per tutto (.62, .7, .8, .86, 1, 1.12, 1.25, 1.4rem) più due riservate alla modalità coda da PC (2 e 2.8rem). Una dimensione nuova si aggiunge qui prima di usarla.
 
 ### Named Rules
 **The Numbers Speak Petch Rule.** Ogni numero di telemetria è in Chakra Petch con cifre tabellari e cambia scorrendo a rulli; la prosa non usa mai Chakra Petch.
@@ -197,7 +211,8 @@ Notte profonda e luce fredda: il colore esiste solo dove c'è un segnale.
 Una colonna sul telefono, tre colonne sul PC.
 
 - **Telefono e tablet (sotto 1100px):** una schermata sola, senza scorrere: intestazione, reattore quadrato (larghezza min(100%, 520px, 100dvh − 330px)), verdetto, sottotitoli (al massimo tre righe), domande rapide e barra di scrittura. I pannelli non stanno sotto: si aprono in primo piano. Margini laterali 12px.
-- **PC da 1100px:** griglia a tre colonne (300-360px | resto | 300-360px): a sinistra oggi, da guardare, paesi; al centro il reattore con la conversazione sotto; a destra squadra, attività, sistema. Le colonne laterali scorrono per conto loro.
+- **PC da 1100px:** griglia a tre colonne (300-360px | resto | 300-360px): a sinistra oggi, da guardare, paesi; al centro il reattore con la conversazione sotto; a destra squadra, attività, sistema. Le colonne laterali scorrono per conto loro e sono curve verso il centro (rotateY ±5°, prospettiva 1600px) come pannelli proiettati; sotto la plancia un pavimento a griglia in prospettiva, fermo.
+- **Modalità coda da PC:** il centro prende tutta l'altezza (testata col totale, reattore 46vh fino a 470px, verdetto, sottotitoli a altezza fissa) e i bersagli stanno in due colonne ad arco ai lati; le colonne laterali si stringono (190-220px), si piegano di 16°, scendono al 28% e si riaccendono al passaggio; sotto i 1360px spariscono.
 - **Vista conversazione:** colonna centrale fino a 820px con la sfera piccola (52px) nell'intestazione.
 - Rispetto delle aree sicure del telefono (env(safe-area-inset-*)).
 
@@ -217,7 +232,7 @@ Sopra il reattore c'è un **riflesso olografico** (rgba(200,235,255,.08)) che si
 
 ## Shapes
 
-Angoli morbidi per i contenitori, cerchi per tutto ciò che è vivo. Barre dei grafici con la cima a 2px, evidenziazioni del testo a 6px. Pannelli a 14px con due angoli a squadra luminosi (in alto a sinistra e in basso a destra, 12px, linea d'accento), schede a 18px, finestre a 22px, pulsanti-icona e campi a 12px, pillole (999px) per domande rapide, chip e barra di scrittura. Nel reattore e negli avatar tutto è cerchio o arco: anelli, nodi dei paesi, agenti in orbita. Gli angoli del reattore hanno parentesi a L come un mirino.
+Angoli morbidi per i contenitori sul telefono, angoli quasi vivi (2px) con quattro parentesi da PC, cerchi per tutto ciò che è vivo. Barre dei grafici con la cima a 2px, evidenziazioni del testo a 6px. Pannelli a 14px con due angoli a squadra luminosi (in alto a sinistra e in basso a destra, 12px, linea d'accento), schede a 18px, finestre a 22px, pulsanti-icona e campi a 12px, pillole (999px) per domande rapide, chip e barra di scrittura. Nel reattore e negli avatar tutto è cerchio o arco: anelli, nodi dei paesi, agenti in orbita. Gli angoli del reattore hanno parentesi a L come un mirino.
 
 ## Components
 
@@ -225,7 +240,8 @@ Angoli morbidi per i contenitori, cerchi per tutto ciò che è vivo. Barre dei g
 Il centro della plancia, disegnato su canvas: sfera neurale di Evelyn al centro (44% del riquadro); anello dei 60 minuti di SMS (barre radiali, il più recente in alto, scatta di uno quando arriva un minuto nuovo; punta rossa solo con falliti dal 5%); arco delle consegne di oggi su 270° con l'apertura in basso e la percentuale nell'apertura; paesi con la coda come nodi sull'arco alto con sigla e numero; i sei agenti in orbita con l'iniziale e l'anello di stato; radar che passa; tacche esterne che girano. Stati: pensa = ambra, flussi dal bordo al centro e archi che scorrono; risposta = raggi verso i dati usati; allarme = archi e radar rossi; voce = anello che vibra. Si ferma fuori schermo, a pagina nascosta e con «riduci animazioni».
 
 ### Pannelli della plancia
-- **Corner Style:** 14px con due angoli a squadra luminosi.
+- **PC (da 1100px):** niente riquadro: 2px, quattro parentesi d'accento agli angoli (14 × 1,5px), filo di luce in alto che sfuma, fondo appena accennato (rgba(14,28,44,.34) → rgba(8,15,24,.12)); il pannello inquadrato accende le parentesi.
+- **Corner Style (telefono):** 14px con due angoli a squadra luminosi.
 - **Background:** gradiente verticale da rgba(16,30,46,.62) a rgba(9,16,26,.42) sopra lo sfondo.
 - **Border:** linea (rgba(150,190,230,.13)).
 - **Internal Padding:** 12px 14px 14px.
@@ -253,6 +269,11 @@ Ogni cifra scorre verticalmente fino al valore nuovo (1s, decelerazione morbida,
 
 ### Primo piano
 Quando si chiede qualcosa (o si tocca un angolo del reattore o il verdetto) si apre una sola vista in primo piano e tutto il resto si spegne: la plancia dietro si sfoca (7px), si scurisce e si allontana un poco. Il pannello nasce dal reattore (cerchio che si apre, 600 ms) con i due angoli a squadra luminosi, l'etichetta della vista, un titolo grande che si decodifica e il contenuto: per la coda una riga per paese con bandiera, nome, SMS in coda a rulli, percentuale sul totale e barra (ambra se la coda è lenta, rossa se è ferma), SIM pronte, ritmo e tempo per svuotarla; il paese nominato è in evidenza. In fondo i sottotitoli di Evelyn con gli strumenti usati. Le righe entrano una dopo l'altra (45 ms tra l'una e l'altra) solo all'apertura: gli aggiornamenti dei dati cambiano i valori senza rifare le entrate. Si chiude toccando fuori, con la X o con Esc; da sola dopo la risposta (25-90 s secondo la lunghezza) se non la si tocca.
+
+### Modalità coda da PC («Bersagli in orbita»)
+Quando la coda è su più paesi (almeno 2 sopra 300 SMS; esce sotto 2 paesi sopra 150) la plancia da PC cambia modo da sola, oppure quando si chiede la coda. In alto il totale in **Hero** con «SMS in coda», sotto paesi, SMS al minuto e ora di fine prevista in UTC; a destra «Vista intera» (la toglie per 20 minuti, anche con Esc). Il reattore si rimpicciolisce al centro e non disegna più i paesi: ogni paese (fino a 6, in ordine di coda: 1º a sinistra in alto, 2º a destra in alto…) è un **bersaglio** — anello a 100 tacche, arco della quota sul totale (accento, ambra se si svuota in oltre 2 ore, rosso se non parte niente), anello tratteggiato che fa un giro in 900/ritmo secondi (fermo se non parte niente), quattro parentesi del mirino, sigla, numero in **Target** e quota; sotto il nome del paese e tre letture (ritmo, fine tra, attesa max). Il diametro (84-236px) segue la radice della coda rispetto al più grande. Dal bordo del reattore a ogni bersaglio un fascio leggermente curvo tratteggiato che scorre, e un punto di luce per ogni SMS inviato verso quel paese; all'arrivo un trattino di luce sul bordo del bersaglio. Un'orbita tratteggiata passa per i bersagli. Entrata: i bersagli escono dal reattore (800 ms, 90 ms tra l'uno e l'altro), i fasci si allungano con la testa luminosa, poi il mirino si stringe e la didascalia si apre dal centro; uscita più rapida (260 ms). Il paese di cui parla Evelyn si ingrandisce (1,06), il mirino si stringe e il nome prende il colore. Un tocco su un bersaglio chiede la coda di quel paese. Solo da 1100px: sul telefono resta il primo piano.
+
+**The Queue Takes The Stage Rule.** Da PC, quando la coda è il problema, la coda è la scena: i paesi diventano bersagli attorno a Evelyn e il resto arretra ai bordi, visibile ma spento. Non si apre una finestra sopra né si toglie il contesto.
 
 **The One Thing Rule.** Sul telefono la plancia sta in una schermata sola e mostra una cosa alla volta in primo piano: niente pagina che scorre con tutti i pannelli.
 

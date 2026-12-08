@@ -10,7 +10,7 @@
 const D = { data:null, ok:null, lat:null, view:'hud', seenFeed:new Set(), timer:null, clock:null, booted:false, lastErr:0 };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nf = (v, d = 0) => Number(v || 0).toLocaleString('it-IT', { minimumFractionDigits:d, maximumFractionDigits:d });
-const kf = v => { v = Number(v || 0); return v >= 100000 ? nf(v / 1000) + 'k' : v >= 10000 ? nf(v / 1000, 1) + 'k' : nf(v); };
+const kf = v => { v = Number(v || 0); return v >= 1e6 ? nf(v / 1e6, 1) + ' M' : v >= 100000 ? nf(v / 1000) + 'k' : v >= 10000 ? nf(v / 1000, 1) + 'k' : nf(v); };
 const eur = v => nf(v, 2) + ' €';
 const hm = ts => new Date(ts * 1000).toISOString().slice(11, 16);
 const ago = ts => { const s = Math.max(0, Date.now() / 1000 - ts); return s < 90 ? 'adesso' : s < 3600 ? Math.round(s / 60) + ' min fa' : Math.round(s / 3600) + ' h fa'; };
@@ -22,7 +22,11 @@ const ST_RGB = { ok:[142,240,193], warn:[242,179,91], bad:[255,122,133], idle:[9
 function build(){
   const main = document.querySelector('main');
   const c = mk('div', 'hudc'); c.id = 'hudC';
-  c.innerHTML = `<div class="rx" id="rx" aria-label="Plancia del gateway">
+  c.innerHTML = `<div class="qm-head" id="qmHead" hidden><div class="qm-tot"><b id="qmTot">—</b><span>SMS in coda</span></div><div class="qm-sub" id="qmSub"></div>
+      <button type="button" class="qm-x" id="qmX" title="Torna alla vista intera (la coda resta qui sotto, la modalità torna da sola se la coda cresce)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="3 2.2"/></svg>Vista intera</button></div>
+    <div class="qm" id="qm" hidden><canvas id="qmfx" aria-hidden="true"></canvas></div>
+    <div class="rx" id="rx" aria-label="Plancia del gateway">
       <div class="rx-clip"><div class="rx-stage" id="rxStage"><canvas id="rxfx" aria-hidden="true"></canvas><div class="rx-core" id="rxCore"></div></div></div>
       <div class="rx-call" id="rxCall" hidden><i class="rx-lead"></i><div class="rx-cc"><span class="k"></span><b></b><p></p></div></div>
       <div class="rx-c tl"><span>SMS / min</span><b id="rxSpm">—</b><small id="rxSpmS"></small></div>
@@ -99,7 +103,7 @@ const RX = (() => {
   const Q = { lite:false, ema:16, slowSince:0, fastSince:0 };
   /* EVELYN-FOCUS-v1: telecamera della lente (zoom e spostamento della scena) e mirino sul dettaglio inquadrato */
   const cam = { x:0, y:0, z:1, tx:null, ty:null, tz:1, follow:null, boost:1, applied:'' };
-  let lock = null, stage = null;
+  let lock = null, stage = null, qmode = false;   // EVELYN-QUEUE-v1: in modalità coda i paesi e i loro SMS li disegna la modalità coda, attorno
   function init(){
     box = $('#rx'); cv = $('#rxfx'); ctx = cv.getContext('2d'); stage = $('#rxStage');
     new ResizeObserver(resize).observe(box); resize();
@@ -183,7 +187,7 @@ const RX = (() => {
     let delay = 0;
     for (const k of kinds){
       let tg = [];
-      if (k === 'countries') tg = countries.slice(0, 5).map(c => ({ fn:() => cPos(c), hit:() => { c.glow = 1; } }));
+      if (k === 'countries') tg = qmode ? [] : countries.slice(0, 5).map(c => ({ fn:() => cPos(c), hit:() => { c.glow = 1; } }));
       else if (k === 'agents') tg = agents.map(g => ({ fn:() => [g.x || C, g.y || C], hit:() => { g.flash = 1; } }));
       else if (k === 'sims') tg = [{ fn:() => [S - R * .12, S - R * .12], hit:() => {} }];
       else tg = [{ fn:() => [C, C - R * .83], hit:() => { tipSpark = 1; } }, { fn:() => [C + R * .6, C + R * .55], hit:() => {} }];
@@ -284,8 +288,8 @@ const RX = (() => {
     for (const c of countries){
       const k2 = reduce || still ? 1 : Math.min(1, dt * 2); c.a += (c.aT - c.a) * k2; c.sz += (c.szT - c.sz) * k2;
       c.glow = Math.max(0, (c.glow || 0) - dt * 1.4);
-      const ad = Math.abs(((sweep - c.a) % 6.283 + 6.283) % 6.283); if (ad < dt * 2 && !reduce){ c.glow = Math.max(c.glow, .6); const [px, py] = cPos(c); pings.push({ x:px, y:py, t:0 }); }
-      if (!still && spawn){ c.acc = (c.acc || 0) + dt * spawn * c.share; while (c.acc >= 1 && parts.length < (Q.lite ? 40 : 100)){ c.acc -= 1; parts.push({ c, t:0, v:.9 + Math.random() * .7, bend:Math.random() * 2 - 1, f:Math.random() < D.failRate }); } }
+      const ad = Math.abs(((sweep - c.a) % 6.283 + 6.283) % 6.283); if (ad < dt * 2 && !reduce && !qmode){ c.glow = Math.max(c.glow, .6); const [px, py] = cPos(c); pings.push({ x:px, y:py, t:0 }); }
+      if (!still && spawn && !qmode){ c.acc = (c.acc || 0) + dt * spawn * c.share; while (c.acc >= 1 && parts.length < (Q.lite ? 40 : 100)){ c.acc -= 1; parts.push({ c, t:0, v:.9 + Math.random() * .7, bend:Math.random() * 2 - 1, f:Math.random() < D.failRate }); } }
     }
     ctx.globalCompositeOperation = 'lighter';
     const curve = (c, bend, t, rA = R * .34, rB = rc) => { const x0 = C + Math.cos(c.a) * rA, y0 = C + Math.sin(c.a) * rA, x1 = C + Math.cos(c.a) * rB, y1 = C + Math.sin(c.a) * rB;
@@ -312,7 +316,7 @@ const RX = (() => {
       ctx.strokeStyle = rgba(col, .4); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke(); glow(col, x, y, R * .016, .8); return true; });
     ctx.globalCompositeOperation = 'source-over';
     ctx.textAlign = 'center';
-    for (const c of countries){
+    for (const c of qmode ? [] : countries){
       const [x, y] = cPos(c), rr = R * (.018 + c.sz * .03), slow = c.eta_min && c.eta_min > 120, ncol = slow ? ST_RGB.warn : col;
       ctx.globalAlpha = be; ctx.globalCompositeOperation = 'lighter'; glow(ncol, x, y, rr * 3.4, .35 + c.glow * .55); ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = be; ctx.fillStyle = 'rgba(8,14,22,.85)'; ctx.strokeStyle = rgba(ncol, .9); ctx.lineWidth = 1.2 + c.glow; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.fill(); ctx.stroke();
@@ -391,7 +395,7 @@ const RX = (() => {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * S / r.width, y = (e.clientY - r.top) * S / r.height;
     const g = agents.find(g => g.x !== undefined && Math.hypot(g.x - x, g.y - y) < g.r + 12);
     if (g){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} g.flash = 1; handleUser(`Cosa dice ${g.nome}?`, [], { quick:false }); return; }
-    const c = countries.find(c => { const [cx, cy] = cPos(c); return Math.hypot(cx - x, cy - y) < R * .09; });
+    const c = !qmode && countries.find(c => { const [cx, cy] = cPos(c); return Math.hypot(cx - x, cy - y) < R * .09; });
     if (c){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} c.glow = 1; handleUser(`Com'è la coda verso ${c.iso}?`, [], { quick:true }); }
   }
   /* focus({target:'ring'|'arc'|'core'|'country:NL'|'agent:nando', z}) inquadra un dettaglio; focus(null) torna alla vista intera */
@@ -413,7 +417,7 @@ const RX = (() => {
     if (!on) draw(performance.now(), true);
     return !!fn;
   }
-  return { init, set, run, pulse, fire, focus, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; }, quality(){ return Q.lite ? 'leggera' : 'piena'; },
+  return { init, set, run, pulse, fire, focus, queueMode(v){ qmode = !!v; parts = []; if (!on) draw(performance.now(), true); }, voice(l){ level = Math.max(level, l || 0); }, rebootAnim(){ bootStart = 0; }, quality(){ return Q.lite ? 'leggera' : 'piena'; },
     visible(){ return vis; } };
 })();
 
@@ -597,6 +601,7 @@ function render(d){
   try{ renderSys(d); }catch(e){ console.warn('hud sys', e); }
   try{ if (FX.kind) fxRender(true); }catch(e){ console.warn('hud primo piano', e); }
   RX.set(d);
+  try{ QM.update(d); }catch(e){ console.warn('hud modalità coda', e); }
 }
 
 /* ---------- dati dal gateway ---------- */
@@ -676,9 +681,9 @@ function setView(v){
   const orb = $('#orb'), top = document.querySelector('.top');
   if (D.view === 'hud' && orb.parentElement.id !== 'rxCore') $('#rxCore').appendChild(orb);
   if (D.view !== 'hud' && orb.parentElement !== top) top.insertBefore(orb, top.firstChild);
-  store.set('hudView', D.view); if (D.view !== 'hud'){ clearFocus(); closeFx(); }
-  dispatchEvent(new Event('resize')); RX.run();
-  if (D.view === 'hud'){ if (D.ok !== false) tick(); } else scrollLog();
+  store.set('hudView', D.view); if (D.view !== 'hud'){ clearFocus(); closeFx(); QM.leave(); }
+  dispatchEvent(new Event('resize')); RX.run(); QM.run();
+  if (D.view === 'hud'){ if (D.ok !== false) tick(); if (D.data) QM.update(D.data); } else scrollLog();
   schedule();
 }
 
@@ -698,6 +703,7 @@ function hook(){
   setState = function(s){   // setState riscrive le classi del body: si rimette la vista
     _setState.apply(this, arguments);
     try{ document.body.classList.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); if (FOC.on) document.body.classList.add('touring');
+      if (QM.on()) document.body.classList.add('qmode'); if (FX.kind) document.body.classList.add('fx-open');
       capThinking(s === 'thinking'); RX.run(); }catch(e){}
   };
   const _gw = gwAction;
@@ -706,11 +712,12 @@ function hook(){
     try{ if (name === 'agente/chiedi' && d){ capTools(d.strumenti);
       const kinds = RX.fire(d.strumenti), PANEL = { countries:'hpPaesi', sims:'hpSys', agents:'hpTeam', ring:'hpOggi' };
       kinds.forEach((k, i) => setTimeout(() => flash(PANEL[k]), 450 + i * 220));
+      if (QM.on() && kinds.includes('countries')) setTimeout(QM.flash, 450);
       if (D.view === 'hud' && D.ok) setTimeout(tick, 1500); } }catch(e){}
     return d;
   };
   const _conf = addConfirm;
-  addConfirm = function(){ const r = _conf.apply(this, arguments); try{ if (D.view === 'hud' && innerWidth < 1100) setView('chat'); }catch(e){} return r; };
+  addConfirm = function(){ const r = _conf.apply(this, arguments); try{ if (D.view === 'hud' && innerWidth < 1100) setView('chat'); else if (QM.on()) QM.snooze(QM.PAUSE); }catch(e){} return r; };   // EVELYN-QUEUE-v1: la scheda Esegui/No sta sotto il reattore nella vista intera
   const _pulse = NN.pulse;
   NN.pulse = function(){ _pulse.apply(NN, arguments); try{ if (document.body.classList.contains('s-speaking')) RX.voice(.6); }catch(e){} };
   const _meter = meter;
@@ -819,7 +826,9 @@ function clearFocus(){
 /* la domanda: mentre Evelyn pensa si inquadra subito il primo argomento */
 function focusQuestion(text){
   if (!focusOn() || D.view !== 'hud' || !D.data) return;
-  const pick = fxPick(text, D.data); if (pick && openFx(pick.kind, pick.hint)) return;   // EVELYN-FX-v1: primo piano su quello che si chiede
+  const pick = fxPick(text, D.data);
+  if (pick && pick.kind === 'coda' && QM.take(pick.hint)){ QM.keep(60000); return; }    // EVELYN-QUEUE-v1: da PC la coda va in modalità coda (chiude da sola se non arriva risposta)
+  if (pick && openFx(pick.kind, pick.hint)) return;   // EVELYN-FX-v1: primo piano su quello che si chiede
   FOC.timers.forEach(clearTimeout); FOC.timers = []; clearTimeout(FOC.holdT);
   const tp = topics(text, D.data); if (tp.length){ showScene(tp[0].sc); FOC.holdT = setTimeout(clearFocus, 30000); }   // senza risposta: vista intera dopo 30 s
 }
@@ -827,7 +836,12 @@ function focusQuestion(text){
 function focusAnswer(text){
   if (!focusOn() || D.view !== 'hud' || !D.data) return;
   if (!$('#fx').hidden){ fxAutoClose(Math.min(90000, 25000 + String(text).length * 90)); return; }   // il primo piano resta: si chiude da solo più tardi
-  const pick = fxPick(text, D.data); if (pick && openFx(pick.kind, pick.hint)){ fxAutoClose(Math.min(90000, 25000 + String(text).length * 90)); return; }
+  const pick = fxPick(text, D.data), hold = Math.min(90000, 25000 + String(text).length * 90);
+  const paesi = fxPick.hints.filter(h => h.kind === 'coda').sort((x, y) => x.pos - y.pos).map(h => ({ pos:h.pos, iso:h.hint }));
+  if ((QM.on() && (!pick || pick.kind === 'coda' || paesi.length)) || (pick && pick.kind === 'coda' && QM.take(null))){   // EVELYN-QUEUE-v1
+    if (paesi.length) QM.tour(paesi, text); QM.keep(hold); return; }
+  QM.keep(6000);                                                                            // a richiesta e la risposta parla d'altro: si chiude presto
+  if (pick && openFx(pick.kind, pick.hint)){ fxAutoClose(hold); return; }
   const tp = topics(text, D.data);
   FOC.timers.forEach(clearTimeout); FOC.timers = []; clearTimeout(FOC.holdT);
   if (!tp.length){ if (FOC.on) FOC.holdT = setTimeout(clearFocus, 6000); return; }
@@ -843,6 +857,10 @@ function focusSetting(){   // interruttore nelle impostazioni, accanto alla plan
   lab.append(inp, ' La plancia inquadra quello di cui parla Evelyn');
   inp.onchange = () => { store.set('hudFocus', inp.checked); if (!inp.checked) clearFocus(); };
   near.closest('label').after(lab);
+  const lq = mk('label', 'check'), iq = mk('input'); iq.type = 'checkbox'; iq.id = 'sHudQueue'; iq.checked = store.get('hudQueue', true) !== false;   // EVELYN-QUEUE-v1
+  lq.append(iq, ' Da PC, con la coda su più paesi la plancia mette in primo piano i paesi in coda');
+  iq.onchange = () => { store.set('hudQueue', iq.checked); if (!iq.checked) QM.leave(); else if (D.data) QM.update(D.data); };
+  lab.after(lq);
 }
 
 /* ---------- EVELYN-FX-v1: primo piano su quello che si chiede ----------
@@ -1013,18 +1031,284 @@ function buildFx(){
   document.body.appendChild(el);
   el.querySelector('.fx-back').onclick = closeFx; el.querySelector('.fx-x').onclick = closeFx;
   el.querySelector('.fx-card').addEventListener('pointerdown', () => clearTimeout(FX.autoT), { passive:true });
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeFx(); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#fx').hidden) closeFx(); else if (QM.on()){ const a = document.activeElement; if (!a || a === document.body || $('#hudC').contains(a)) QM.dismiss(); } });
   const corner = (sel, kind) => { const c = document.querySelector(sel); if (!c) return; c.classList.add('tap'); c.setAttribute('role', 'button'); c.tabIndex = 0;
-    c.onclick = () => openFx(kind); c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFx(kind); } }; };
+    const go = () => (kind === 'coda' && QM.take(null)) || openFx(kind);
+    c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }; };
   corner('.rx-c.tl', 'traffico'); corner('.rx-c.tr', 'sistema'); corner('.rx-c.bl', 'coda'); corner('.rx-c.br', 'telefoni');
 }
 
+/* ---------- EVELYN-QUEUE-v1 (08/12): da PC, con la coda su più paesi la plancia passa in «modalità coda» ----------
+   Richiesta dell'utente: «ora che c'è coda su diverse cose sarebbe carino che la schermata principale abbia in focus solo le code»;
+   disposizione scelta: «Bersagli in orbita». Ogni paese con coda è un bersaglio agganciato attorno al reattore: SMS in coda, quota
+   del totale (arco), ritmo, tempo per svuotarsi e messaggio più vecchio; l'anello tratteggiato gira alla velocità vera degli invii
+   (fermo e rosso se non parte niente) e dal reattore parte un punto di luce per ogni SMS inviato verso quel paese. Le colonne
+   laterali arretrano ai bordi, spente, e si riaccendono al passaggio del mouse. Entra da sola con almeno 2 paesi sopra 300 SMS,
+   esce quando ne restano meno di 2 sopra 150; «Vista intera» la chiude per 20 minuti (rientra prima se la coda sparisce e torna);
+   chiedendo la coda a Evelyn si apre anche con un paese solo. Solo da 1100 px in su: sul telefono resta il primo piano (FX). */
+const QM = (() => {
+  const MIN = 300, KEEP = 150, MAXT = 6, SNOOZE = 20 * 60e3, PAUSE = 5 * 60e3, CAP = 62, DMIN = 84;
+  const desk = matchMedia('(min-width:1100px)');
+  const S = { on:false, manual:false, auto:false, armed:true, snooze:0, closeT:null, hitT:null, tour:[], els:new Map(), geo:new Map(),
+    rows:[], sub:[], t0:0, raf:0, last:0, parts:[], ticks:[], W:0, H:0, cx:0, cy:0, rr:0, rate:0 };
+  const SPR = new Map();
+  let layer, head, cv, ctx, live;
+  const enabled = () => store.get('hudQueue', true) !== false;
+  const rowsOf = d => (d && d.rete && d.rete.paesi || []).filter(p => p.coda > 0).sort((a, b) => b.coda - a.coda);
+  const iso2 = iso => iso === 'UK' ? 'GB' : iso;
+  const hmin = m => { m = Math.max(1, Math.round(m)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+  const isStop = p => p.coda > 0 && p.al_min === 0;                       // fermo davvero: ritmo misurato zero (null = non si sa)
+  const known = p => p.al_min != null && isFinite(p.al_min);
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  function sprite(c){
+    const k = c.join(','); let s = SPR.get(k); if (s) return s;
+    s = document.createElement('canvas'); s.width = s.height = 48; const x = s.getContext('2d'), g = x.createRadialGradient(24, 24, 0, 24, 24, 24);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, `rgba(${k},.95)`); g.addColorStop(.45, `rgba(${k},.28)`); g.addColorStop(1, `rgba(${k},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 48, 48); SPR.set(k, s); return s;
+  }
+  const glow = (c, x, y, r, a = 1) => { ctx.globalAlpha = a; ctx.drawImage(sprite(c), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; };
+
+  function init(){
+    layer = $('#qm'); head = $('#qmHead'); cv = $('#qmfx'); if (!layer) return;
+    ctx = cv.getContext('2d');
+    live = mk('div', 'qm-live'); live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite'); document.body.appendChild(live);
+    $('#qmX').onclick = dismiss;
+    const ro = new ResizeObserver(() => { if (S.on) layout(); }); ro.observe($('#hudC')); ro.observe($('#rx')); ro.observe($('#verdict'));
+    desk.addEventListener('change', () => update(D.data));
+    document.addEventListener('visibilitychange', run);
+  }
+  /* chiamata a ogni aggiornamento della telemetria (render) */
+  function update(d){
+    if (!layer || !d) return;
+    const rows = rowsOf(d), can = desk.matches && D.view === 'hud' && enabled(), snoozed = Date.now() < S.snooze;
+    const over = th => rows.filter(p => p.coda >= th).length;
+    S.auto = can && over(S.on && !S.manual ? KEEP : MIN) >= 2;
+    if (over(KEEP) < 2) S.armed = true;                                    // la coda è davvero scesa: la prossima rientra da sola anche dopo «Vista intera»
+    if (!can || !rows.length){ leave(); return; }
+    if (!S.on && S.auto && (S.armed || !snoozed)){ S.manual = false; enter(); }
+    else if (S.on && !S.auto && !S.manual){ leave(); return; }
+    if (S.on){ if (S.auto && !snoozed) S.manual = false; paint(rows); }
+  }
+  /* chiesta la coda (domanda, angolo «In coda»): si apre anche con un paese solo; durante la pausa di «Vista intera» resta «a richiesta» */
+  function take(hint){
+    if (!layer || !desk.matches || D.view !== 'hud' || !enabled() || !D.data) return false;
+    const rows = rowsOf(D.data); if (!rows.length) return false;
+    clearTimeout(S.closeT);
+    if (!S.on){ S.manual = !S.auto || Date.now() < S.snooze; enter(); paint(rows); }
+    if (hint) hit(hint);
+    return true;
+  }
+  function keep(ms){ clearTimeout(S.closeT); if (S.manual) S.closeT = setTimeout(() => { if (S.manual) leave(); }, ms); }
+  function snooze(ms){ S.snooze = Date.now() + ms; S.armed = false; leave(); }
+  function dismiss(){ snooze(SNOOZE); }
+
+  function enter(){
+    if (S.on) return;
+    S.on = true; S.t0 = performance.now(); S.parts = []; S.ticks = [];
+    clearFocus();                                                          // la lente torna intera
+    const rx = $('#rx'), w0 = rx.getBoundingClientRect().width;
+    head.hidden = false; layer.hidden = false; layer.classList.remove('out'); head.classList.remove('out');
+    document.body.classList.add('qmode'); RX.queueMode(true);
+    const w1 = rx.getBoundingClientRect().width;
+    if (!reduce && w0 && w1){ rx.style.setProperty('--qz', (w0 / w1).toFixed(3)); rx.classList.remove('qm-in'); void rx.offsetWidth; rx.classList.add('qm-in');
+      setTimeout(() => rx.classList.remove('qm-in'), 900); }
+    S.announce = true;
+    run();
+  }
+  function leave(){
+    if (!S.on) return;
+    S.on = false; S.manual = false; clearTimeout(S.closeT); clearTimeout(S.hitT); S.tour.forEach(clearTimeout); S.tour = [];
+    const done = () => { if (S.on) return; document.body.classList.remove('qmode'); RX.queueMode(false); head.hidden = true; layer.hidden = true;
+      S.els.forEach(e => e.remove()); S.els.clear(); S.geo.clear(); S.parts = []; S.ticks = []; run(); dispatchEvent(new Event('resize')); };
+    if (reduce){ done(); return; }
+    layer.classList.add('out'); head.classList.add('out'); setTimeout(done, 260);    // uscita più rapida dell'entrata
+  }
+
+  function target(p){
+    const b = mk('button', 'qt new'); b.type = 'button'; b.dataset.iso = p.iso;
+    b.innerHTML = `<span class="qt-r"><svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="qt-tk" cx="50" cy="50" r="47.5" pathLength="100"/><circle class="qt-tr" cx="50" cy="50" r="42"/>
+        <circle class="qt-sh" cx="50" cy="50" r="42" pathLength="100"/><g class="qt-sp"><circle cx="50" cy="50" r="36" pathLength="100"/></g></svg>
+        <i class="qt-b tl"></i><i class="qt-b tr"></i><i class="qt-b bl"></i><i class="qt-b br"></i>
+        <span class="qt-in"><em class="qt-iso"></em><b class="qt-n"></b><small class="qt-p"></small></span></span>
+      <span class="qt-c"><b class="qt-name"></b><span class="qt-f"><span><small>ritmo</small><b class="f1"></b></span><span><small>fine tra</small><b class="f2"></b></span><span><small>attesa max</small><b class="f3"></b></span></span></span>`;
+    b.onclick = () => { hit(p.iso); handleUser(`Com'è la coda verso ${p.iso}?`, [], { quick:true }); };
+    setTimeout(() => b.classList.remove('new'), 2000);
+    return b;
+  }
+  function fill(e, p, tot, i, mx){
+    const share = p.coda * 100 / tot, stop = isStop(p), kn = known(p), slow = !stop && kn && p.eta_min > 120, name = regionName(iso2(p.iso));
+    e.classList.toggle('stop', stop); e.classList.toggle('slow', slow); e.classList.toggle('unk', !kn);
+    e.style.setProperty('--k', i);
+    e.style.setProperty('--spin', stop || !kn ? '0s' : Math.max(3, Math.min(60, 900 / Math.max(.1, p.al_min))).toFixed(1) + 's');   // un giro: più veloce se partono più SMS
+    const sh = e.querySelector('.qt-sh'), off = (100 - Math.max(.8, share)).toFixed(2);
+    if (e.classList.contains('new') && !reduce){ sh.style.strokeDashoffset = '100'; requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.strokeDashoffset = off; })); }
+    else sh.style.strokeDashoffset = off;
+    e.querySelector('.qt-iso').textContent = iso2(p.iso);
+    roll(e.querySelector('.qt-n'), p.coda >= 100000 ? kf(p.coda) : nf(p.coda));
+    e.querySelector('.qt-p').textContent = `${nf(share, share < 10 ? 1 : 0)}% del totale`;
+    e.querySelector('.qt-name').textContent = name;
+    const f1 = stop ? '0/min' : kn ? nf(p.al_min, p.al_min < 10 ? 1 : 0) + '/min' : '—';
+    const f2 = stop ? 'fermo' : kn && p.eta_min ? hmin(p.eta_min) : '—', f3 = p.vecchio ? hmin(p.vecchio / 60) : '—';
+    e.querySelector('.f1').textContent = f1; e.querySelector('.f2').textContent = f2; e.querySelector('.f3').textContent = f3;
+    const how = stop ? 'non parte niente' : kn ? `${f1.replace('/min', '')} al minuto${p.eta_min ? `, si svuota in ${f2}` : ''}` : 'ritmo non noto';
+    e.setAttribute('aria-label', `${name}: ${nf(p.coda)} SMS in coda, ${how}${p.vecchio ? `, il più vecchio aspetta da ${f3}` : ''}. Chiedi a Evelyn.`);
+    e.dataset.rank = i; e._p = p; e._rel = p.coda / mx;
+  }
+  function paint(rows){
+    S.rows = rows;
+    const tot = rows.reduce((s, p) => s + p.coda, 0), rate = rows.reduce((s, p) => s + (known(p) ? p.al_min : 0), 0);
+    const ferme = rows.filter(isStop).length, eta = Math.max(0, ...rows.map(p => known(p) && p.al_min ? p.eta_min || 0 : 0));
+    S.rate = rate;
+    roll($('#qmTot'), nf(tot));
+    const end = !ferme && eta ? new Date(Date.now() + eta * 60e3).toISOString().slice(11, 16) : null;
+    S.sub = [rate ? `${nf(rate)} SMS al minuto` : 'non parte niente',
+      ferme ? `${ferme} ${ferme === 1 ? 'paese fermo' : 'paesi fermi'}: nessuna fine prevista` : end ? `fine prevista alle ${end} UTC, tra ${hmin(eta)}` : ''];
+    const show = rows.slice(0, MAXT), mx = show[0].coda, keepIso = new Set();
+    show.forEach((p, i) => { let e = S.els.get(p.iso); if (!e){ e = target(p); S.els.set(p.iso, e); layer.appendChild(e); } keepIso.add(p.iso); fill(e, p, tot, i, mx); });
+    S.els.forEach((e, iso) => { if (!keepIso.has(iso)){ e.remove(); S.els.delete(iso); S.geo.delete(iso); } });
+    const want = show.map(p => S.els.get(p.iso)), now = [...layer.querySelectorAll('.qt')];   // ordine del tasto Tab = ordine di coda (solo se cambia)
+    if (want.some((e, i) => now[i] !== e)) want.forEach(e => layer.appendChild(e));
+    layout();
+    if (S.announce){ S.announce = false; live.textContent = `Modalità coda: ${nf(tot)} SMS in coda in ${rows.length} ${rows.length === 1 ? 'paese' : 'paesi'}.`; }
+  }
+  /* bersagli in due colonne ad arco ai lati del reattore: 1º a sinistra in alto, 2º a destra in alto, 3º a sinistra sotto…;
+     il diametro segue la coda (radice della quota rispetto al più grande); ne entrano quanti ci stanno senza sovrapporsi */
+  function layout(){
+    if (!S.on || !layer) return;
+    const host = layer.getBoundingClientRect(), W = host.width, H = host.height; if (!W || !H) return;
+    const rx = $('#rx').getBoundingClientRect(), cx = rx.left - host.left + rx.width / 2, cy = rx.top - host.top + rx.height / 2, rr = rx.width / 2;
+    const v = $('#verdict'), cp = $('#cap').getBoundingClientRect(), vr = !v.hidden ? v.getBoundingClientRect() : cp;
+    const low = vr.top - host.top - 16, mid = [Math.min(vr.left, cp.left) - host.left, Math.max(vr.right, cp.right) - host.left];   // verdetto e sottotitoli
+    const top = Math.max(0, head.getBoundingClientRect().bottom - host.top + 14);
+    const all = [...S.els.values()].sort((a, b) => a.dataset.rank - b.dataset.rank);
+    const gap = 30, room = Math.min(cx, W - cx) - rr;                        // spazio a lato del reattore
+    const capH = Math.max(CAP, ...all.map(e => e.querySelector('.qt-c').offsetHeight + 10));   // didascalia sotto l'anello (misurata)
+    const place = (bot, list) => { const out = [], cols = [[], []];
+      list.forEach((e, i) => cols[i % 2].push(e));
+      cols.forEach((col, ci) => {
+        const k = col.length; if (!k) return;
+        const slot = (bot - top) / k, dmax = Math.max(DMIN, Math.min(236, room - gap - 6, slot - capH - 14)), dmin = Math.max(DMIN, dmax * .68);
+        col.forEach((e, j) => {
+          const d = Math.round(dmin + (dmax - dmin) * Math.sqrt(e._rel || 0)), y = top + slot * (j + .5) - capH / 2;
+          const bend = Math.min(1, Math.abs(y - cy) / Math.max(1, (bot - top) / 2));
+          const dx = rr + Math.max(gap + dmax / 2, room * .5) - bend * bend * Math.min(40, dmax * .22);   // a metà dello spazio: fasci lunghi; agli estremi un po' più vicini (l'orbita)
+          const half = Math.max(d / 2 + 14, e.querySelector('.qt-c').offsetWidth / 2 + 4);
+          const x = Math.max(half, Math.min(W - half, ci === 0 ? cx - dx : cx + dx));
+          out.push({ e, x, y, d, half });
+        });
+      });
+      return out; };
+    const fit = bot => Math.max(1, 2 * Math.floor((bot - top) / (DMIN + capH + 14)));   // quanti bersagli entrano interi nella fascia
+    const pick = n => { const fermi = all.filter(e => e._p && isStop(e._p)), out = new Set(fermi.slice(0, n));   // un paese fermo si vede sempre, anche se piccolo
+      for (const e of all){ if (out.size >= n) break; out.add(e); } return all.filter(e => out.has(e)); };
+    /* prima prova fino in fondo; se un bersaglio finisce sopra verdetto o sottotitoli, la fascia si ferma sopra di loro */
+    let bot = H - 8, list = pick(fit(bot)), pos = place(bot, list);
+    if (pos.some(q => q.y + q.d / 2 + capH > low && q.x + q.half > mid[0] && q.x - q.half < mid[1])){
+      bot = Math.max(cy + rr, Math.min(H, low)); list = pick(fit(bot)); pos = place(bot, list); }
+    const shown = new Set(list);
+    all.forEach(e => { const off = !shown.has(e); e.hidden = off; if (off) S.geo.delete(e.dataset.iso); });
+    pos.forEach(({ e, x, y, d }) => {
+      const first = !e._placed; if (first){ e.style.transition = 'none'; e._placed = true; }   // il primo posto senza scivolare dall'angolo
+      e.classList.toggle('sm', d < 168);
+      e.style.setProperty('--d', d + 'px'); e.style.left = (x - d / 2) + 'px'; e.style.top = (y - d / 2) + 'px';
+      e.style.setProperty('--fx', (cx - x).toFixed(0) + 'px'); e.style.setProperty('--fy', (cy - y).toFixed(0) + 'px');
+      if (first){ void e.offsetWidth; e.style.transition = ''; }
+      const g = S.geo.get(e.dataset.iso) || { e, x, y, acc:0 };
+      Object.assign(g, { e, tx:x, ty:y, r:d / 2 }); S.geo.set(e.dataset.iso, g);
+    });
+    const hid = S.rows.length - list.length, n = S.rows.length;
+    $('#qmSub').textContent = [`${n} ${n === 1 ? 'paese' : 'paesi'}${hid > 0 ? ` (${hid} non ${hid === 1 ? 'mostrato' : 'mostrati'})` : ''}`, ...S.sub].filter(Boolean).join(' · ');
+    S.W = W; S.H = H; S.cx = cx; S.cy = cy; S.rr = rr;
+    const dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!S.raf) draw(performance.now(), true);
+  }
+  /* fasci dal bordo del reattore al bersaglio, leggermente curvi; un punto di luce per ogni SMS inviato verso quel paese */
+  function bez(g){
+    const an = Math.atan2(g.y - S.cy, g.x - S.cx), sx = S.cx + Math.cos(an) * S.rr * .97, sy = S.cy + Math.sin(an) * S.rr * .97;
+    const ex = g.x - Math.cos(an) * (g.r + 8), ey = g.y - Math.sin(an) * (g.r + 8), L = Math.hypot(ex - sx, ey - sy);
+    const nx = -(ey - sy) / (L || 1), ny = (ex - sx) / (L || 1), side = (g.y < S.cy ? 1 : -1) * (g.x < S.cx ? -1 : 1);
+    const mx = (sx + ex) / 2 + nx * L * .1 * side, my = (sy + ey) / 2 + ny * L * .1 * side;
+    return t => { const u = 1 - t; return [u * u * sx + 2 * u * t * mx + t * t * ex, u * u * sy + 2 * u * t * my + t * t * ey]; };
+  }
+  function draw(now, still){
+    if (!ctx || !S.W) return;
+    const dt = Math.min(64, now - (S.last || now)) / 1000, time = now / 1000; S.last = now;
+    ctx.clearRect(0, 0, S.W, S.H);
+    const a = accent(), geos = [...S.geo.values()];
+    for (const g of geos){ const k = reduce || still ? 1 : Math.min(1, dt * 5); g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; }
+    if (geos.length){   // l'orbita su cui stanno i bersagli: i trattini scorrono col ritmo totale degli invii (fermi se non parte niente)
+      const ax = Math.max(...geos.map(g => Math.abs(g.x - S.cx))), ay = Math.max(S.rr * 1.06, ...geos.map(g => Math.abs(g.y - S.cy) + g.r * .3));
+      ctx.setLineDash([2, 9]); ctx.lineDashOffset = reduce || still ? 0 : -time * Math.min(24, S.rate * .05); ctx.strokeStyle = rgba(a, .13); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(S.cx, S.cy, ax, ay, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const g of geos){
+      const p = g.e._p; if (!p) continue;
+      const stop = isStop(p), kn = known(p), col = stop ? ST_RGB.bad : (kn && p.eta_min > 120 ? ST_RGB.warn : a), hot = g.e.classList.contains('hit') || g.e.matches(':hover');
+      const t0 = S.t0 + 250 + (+g.e.dataset.rank || 0) * 90, pr = reduce || still ? 1 : Math.max(0, Math.min(1, (now - t0) / 750)), e = 1 - Math.pow(1 - pr, 3);
+      const B = bez(g), N = 28, upto = Math.max(1, Math.round(N * e));
+      const path = () => { ctx.beginPath(); for (let i = 0; i <= upto; i++){ const [x, y] = B(i / N); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
+      ctx.lineWidth = hot ? 1.6 : 1.1; ctx.strokeStyle = rgba(col, hot ? .42 : .26); path(); ctx.stroke();
+      if (pr >= 1){
+        const flow = !stop && kn && p.al_min > 0;
+        ctx.setLineDash(stop ? [4, 6] : [3, 12]); ctx.lineDashOffset = !flow || reduce || still ? 0 : -time * (18 + Math.min(70, p.al_min * .45));
+        ctx.strokeStyle = rgba(col, stop ? .6 : .5); path(); ctx.stroke(); ctx.setLineDash([]);
+      } else if (e > 0){ const [hx, hy] = B(e); glow(col, hx, hy, 7, 1); }
+      if (pr >= 1 && !stop && kn && p.al_min > 0 && !reduce && !still){   // un punto per SMS: al_min è il ritmo del paese
+        g.acc = (g.acc || 0) + dt * Math.min(8, p.al_min / 60);
+        while (g.acc >= 1 && S.parts.length < 140){ g.acc -= 1; S.parts.push({ g, t:0, v:.75 + Math.random() * .4 }); }
+      }
+    }
+    S.parts = S.parts.filter(q => {
+      q.t += dt * q.v / 1.25; if (!S.geo.has(q.g.e.dataset.iso)) return false;
+      const B = bez(q.g);
+      if (q.t >= 1){ if (S.ticks.length < 40) S.ticks.push({ g:q.g, t:0 }); return false; }
+      const [x, y] = B(q.t), [x2, y2] = B(Math.max(0, q.t - .07)), c = q.g.e._p && known(q.g.e._p) && q.g.e._p.eta_min > 120 ? ST_RGB.warn : a;
+      ctx.strokeStyle = rgba(c, .45); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke();
+      glow(c, x, y, 5.5, .95); return true;
+    });
+    S.ticks = S.ticks.filter(k => {   // l'SMS arriva: un trattino di luce sul bordo del bersaglio, dove entra il fascio
+      k.t += dt * 2.2; if (k.t >= 1 || !S.geo.has(k.g.e.dataset.iso)) return false;
+      const g = k.g, an = Math.atan2(S.cy - g.y, S.cx - g.x), r = g.r + 3;
+      ctx.strokeStyle = rgba(a, (1 - k.t) * .8); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.x, g.y, r, an - .12 - k.t * .1, an + .12 + k.t * .1); ctx.stroke(); return true;
+    });
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  function run(){
+    const want = S.on && !reduce && D.view === 'hud' && document.visibilityState === 'visible';
+    if (want && !S.raf){ S.last = 0; const f = now => { S.raf = 0; if (!(S.on && D.view === 'hud' && document.visibilityState === 'visible')) return; draw(now, false); S.raf = requestAnimationFrame(f); };
+      S.raf = requestAnimationFrame(f); }
+    else if (!want && S.raf){ cancelAnimationFrame(S.raf); S.raf = 0; }
+    if (S.on && !want) draw(performance.now(), true);
+  }
+  /* il paese di cui si parla: mirino stretto, fascio acceso; gli altri restano */
+  function hit(iso, ms = 16000){
+    const key = [...S.els.keys()].find(k => k === iso || (iso === 'GB' && k === 'UK') || (iso === 'UK' && k === 'GB'));
+    S.els.forEach((e, k) => e.classList.toggle('hit', k === key));
+    clearTimeout(S.hitT); if (key) S.hitT = setTimeout(() => S.els.forEach(e => e.classList.remove('hit')), ms);
+    return !!key;
+  }
+  /* la risposta nomina più paesi: il mirino passa dall'uno all'altro al ritmo della voce (stessi tempi della lente) */
+  function tour(isos, text){
+    S.tour.forEach(clearTimeout); S.tour = [];
+    const len = Math.max(1, String(text).length), voice = settings.speak && !(tts && tts.mutedTurn);
+    const total = voice ? len / (13.5 * (settings.rate || 1)) * 1000 : Math.min(9000, 2400 + len * 25);
+    isos.forEach((h, i) => S.tour.push(setTimeout(() => hit(h.iso, i === isos.length - 1 ? 16000 : 60000), i === 0 ? 0 : Math.max(i * 2200, h.pos / len * total))));
+  }
+  function flash(){ S.els.forEach(e => { e.classList.remove('ping'); void e.offsetWidth; e.classList.add('ping'); }); }
+  return { init, update, take, keep, dismiss, snooze, leave, hit, tour, flash, layout, run, on:() => S.on, manual:() => S.on && S.manual, desk:() => desk.matches, PAUSE };
+})();
+
 let unlockedFocus = false;
 function start(){
-  build(); RX.init(); hook(); buildFx();
+  build(); RX.init(); hook(); buildFx(); QM.init();
   setTimeout(() => { unlockedFocus = true; }, 1500);
   // l'app scrive document.body.className in più punti (stato, dettatura): la classe della vista si rimette subito
-  new MutationObserver(() => { const b = document.body.classList; if (!b.contains('v-hud') && !b.contains('v-chat')){ b.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); RX.run(); } })
+  new MutationObserver(() => { const b = document.body.classList; if (!b.contains('v-hud') && !b.contains('v-chat')){ b.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); RX.run(); }
+    if (QM.on() && !b.contains('qmode')) b.add('qmode'); })
     .observe(document.body, { attributes:true, attributeFilter:['class'] });
   const v = store.get('hudView', 'hud');
   setView(hookBase() ? v : 'chat');
@@ -1036,7 +1320,7 @@ function start(){
     document.addEventListener('pointerup', () => { DeviceOrientationEvent.requestPermission().then(r => store.set('gyroAsk', r)).catch(() => {}); }, { once:true });
   $('#rxfx').addEventListener('pointerdown', () => { if (FOC.on) clearFocus(); }, { passive:true });   // un tocco sul reattore: vista intera
   focusSetting();
-  window.HUD = { tick, setView, render, D, RX, focusQuestion, focusAnswer, clearFocus, openFx, closeFx };
+  window.HUD = { tick, setView, render, D, RX, QM, focusQuestion, focusAnswer, clearFocus, openFx, closeFx };
 }
 start();
 })();

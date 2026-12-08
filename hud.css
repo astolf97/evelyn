@@ -68,6 +68,7 @@ body.touring .rx-c{opacity:.4;transition:opacity .5s}
 
 /* numeri a rulli (contachilometri) */
 .odo{display:inline-flex;align-items:flex-start;white-space:nowrap}
+.odo > *{flex:none}   /* le cifre non si stringono quando lo spazio è poco (si sovrapponevano) */
 .odo .od{display:inline-block;height:1.12em;overflow:hidden;line-height:1.12em}
 .odo .oc{display:flex;flex-direction:column;transition:transform 1s cubic-bezier(.16,1,.3,1)}
 .odo .oc span{display:block;height:1.12em;line-height:1.12em;text-align:center}
@@ -356,3 +357,132 @@ body.fx-open.v-hud .hudc,body.fx-open.v-hud .hudside{filter:blur(7px) brightness
 @media (max-width:400px){ .fx-big{grid-template-columns:repeat(2,minmax(0,1fr))} .fx-flag{font-size:1.25rem} }
 @media (prefers-reduced-motion:reduce){ .fx-card,.fx-back,.fx-row,.fx-big > div,.fx-chips span,.fx-ag,.fx-bar i,.fx-hrs .y,.fx-hrs .t{transition:none!important;animation:none!important}
   .fx-card{clip-path:none;transform:none} body.fx-open.v-hud .hudc,body.fx-open.v-hud .hudside{transform:none} }
+
+/* ---------- EVELYN-JARVIS-PC-v1 (08/12): da PC la plancia è un ologramma, non tre colonne di schede ----------
+   pannelli senza riquadro: quattro parentesi agli angoli, filo di luce in alto, fondo appena accennato; colonne laterali curve
+   verso il centro come pannelli proiettati; pavimento a griglia in prospettiva sotto la plancia (fermo, nessun ridisegno). */
+@media (min-width:1100px){
+  body.v-hud{isolation:isolate}   /* il pavimento (z-index -1) sta sopra lo sfondo del body, sotto tutto il resto */
+  body.v-hud::after{content:"";position:fixed;left:-40vw;right:-40vw;bottom:0;height:78vh;pointer-events:none;z-index:-1;
+    background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--cyan) 22%,transparent) 0 1px,transparent 1px 72px),
+      repeating-linear-gradient(0deg,color-mix(in srgb,var(--cyan) 22%,transparent) 0 1px,transparent 1px 72px);
+    transform:perspective(900px) rotateX(64deg);transform-origin:50% 100%;opacity:.6;
+    -webkit-mask-image:linear-gradient(to top,#000 0,rgba(0,0,0,.5) 40%,transparent 92%);mask-image:linear-gradient(to top,#000 0,rgba(0,0,0,.5) 40%,transparent 92%)}
+  body.v-hud .hp{--hb:var(--acc-line);border:0;border-radius:2px;
+    background:
+      linear-gradient(var(--hb),var(--hb)) 0 0/14px 1.5px no-repeat,linear-gradient(var(--hb),var(--hb)) 0 0/1.5px 14px no-repeat,
+      linear-gradient(var(--hb),var(--hb)) 100% 0/14px 1.5px no-repeat,linear-gradient(var(--hb),var(--hb)) 100% 0/1.5px 14px no-repeat,
+      linear-gradient(var(--hb),var(--hb)) 0 100%/14px 1.5px no-repeat,linear-gradient(var(--hb),var(--hb)) 0 100%/1.5px 14px no-repeat,
+      linear-gradient(var(--hb),var(--hb)) 100% 100%/14px 1.5px no-repeat,linear-gradient(var(--hb),var(--hb)) 100% 100%/1.5px 14px no-repeat,
+      linear-gradient(90deg,transparent 14px,color-mix(in srgb,var(--cyan) 20%,transparent) 30%,transparent 85%) 0 0/100% 1px no-repeat,
+      linear-gradient(180deg,rgba(14,28,44,.34),rgba(8,15,24,.12))}
+  body.v-hud .hp::before,body.v-hud .hp::after{display:none}
+  body.v-hud .hp.focus{--hb:var(--cyan);background-color:transparent}
+  body.v-hud .wl li,body.v-hud .fd .tx{border-radius:2px}
+  body.v-hud #hudL,body.v-hud #hudR{transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .5s}
+  body.v-hud #hudL{transform:perspective(1600px) rotateY(5deg);transform-origin:0 50%}
+  body.v-hud #hudR{transform:perspective(1600px) rotateY(-5deg);transform-origin:100% 50%}
+  body.hboot .hp{animation-name:hpon2}
+  @keyframes hpon2{0%{clip-path:inset(0 100% 0 0);opacity:.25}100%{clip-path:inset(0 0 0 0);opacity:1}}
+  .fx-card{border-radius:2px}
+  .fx-card::before{border-top-left-radius:0} .fx-card::after{border-bottom-right-radius:0}
+}
+
+/* ---------- EVELYN-QUEUE-v1 (08/12): modalità coda da PC — «Bersagli in orbita» ---------- */
+.qm-head,.qm{display:none}
+.qm-head[hidden],.qm[hidden]{display:none!important}
+@media (min-width:1100px){
+  body.v-hud.qmode main{grid-template-columns:minmax(190px,220px) minmax(0,1fr) minmax(190px,220px);grid-template-areas:"l c r" "l c r"}
+  body.v-hud.qmode #log{display:none}
+  body.v-hud.qmode .hudc{position:relative;display:flex;flex-direction:column;align-items:center;min-height:0;overflow:hidden}
+  body.v-hud.qmode .qm-head{display:flex}
+  body.v-hud.qmode .qm{display:block}
+  body.v-hud.qmode .rx{width:min(100%,46vh,470px,calc(100% - 460px),calc(100dvh - 430px));margin:auto 0 0;z-index:2;flex:none}
+  body.v-hud.qmode .rx.qm-in{animation:qmrx .8s cubic-bezier(.16,1,.3,1)}
+  body.v-hud.qmode .rx-c.bl{visibility:hidden}
+  body.v-hud.qmode .verdict{position:relative;z-index:2;margin:16px auto 6px;max-width:min(100%,620px)}
+  body.v-hud.qmode .hudc > .cap{display:block;flex:none;position:relative;z-index:2;margin:0 auto auto;min-height:0;height:7.6em;overflow:hidden;max-width:620px}
+  body.v-hud.qmode .hudc > .cap .cap-t{max-height:4.6em}
+  body.v-hud.qmode #hudL,body.v-hud.qmode #hudR{opacity:.28;filter:saturate(.55)}
+  body.v-hud.qmode #hudL{transform:perspective(1200px) rotateY(16deg) translateX(-6px)}
+  body.v-hud.qmode #hudR{transform:perspective(1200px) rotateY(-16deg) translateX(6px)}
+  body.v-hud.qmode #hudL:hover,body.v-hud.qmode #hudL:focus-within{opacity:1;filter:none;transform:perspective(1600px) rotateY(5deg)}
+  body.v-hud.qmode #hudR:hover,body.v-hud.qmode #hudR:focus-within{opacity:1;filter:none;transform:perspective(1600px) rotateY(-5deg)}
+  body.v-hud.qmode::after{opacity:.75}
+  body.v-hud.qmode .kp{gap:6px} body.v-hud.qmode .kp b{font-size:1.12rem}
+}
+@media (min-width:1100px) and (max-width:1359px){
+  body.v-hud.qmode main{grid-template-columns:0 minmax(0,1fr) 0;column-gap:0}
+  body.v-hud.qmode .hudside{display:none}
+}
+@keyframes qmrx{from{transform:scale(var(--qz,1.3)) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));opacity:.4}}
+
+/* testata: il totale grande, sotto paesi, ritmo e ora di fine; «Vista intera» a destra */
+.qm-head{position:relative;z-index:3;flex:none;width:100%;flex-direction:column;align-items:center;gap:4px;padding:6px 170px 0;text-align:center;
+  animation:qmhead .6s cubic-bezier(.16,1,.3,1) both}
+.qm-head.out,.qm.out{opacity:0;transition:opacity .24s}
+@keyframes qmhead{from{opacity:0;filter:blur(6px);transform:translateY(-6px)}}
+.qm-tot{display:flex;align-items:baseline;justify-content:center;gap:12px}
+.qm-tot b{font-family:var(--display);font-weight:600;font-size:2.8rem;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}
+.qm-tot > span{font-family:var(--display);font-weight:500;font-size:1.12rem;letter-spacing:.04em;color:var(--dim)}
+.qm-sub{font-size:.86rem;color:var(--dim);max-width:62ch}
+.qm-x{position:absolute;right:4px;top:8px;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 11px;border-radius:2px;cursor:pointer;
+  font:500 .8rem/1 var(--display);letter-spacing:.06em;color:var(--dim);background:rgba(8,15,24,.4);border:1px solid var(--line)}
+.qm-x svg{width:16px;height:16px}
+.qm-x:hover{color:var(--text);border-color:var(--acc-line)}
+.qm-x:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* livello dei bersagli e dei fasci (canvas sotto, bersagli sopra) */
+.qm{position:absolute;inset:0;z-index:1;pointer-events:none}
+.qm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* bersaglio: anello a tacche, arco della quota sul totale, anello che gira al ritmo degli invii, mirino, numero al centro */
+.qt{--d:200px;--qc:var(--cyan);position:absolute;left:0;top:0;width:var(--d);display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:0;margin:0;border:0;background:none;color:var(--text);font:inherit;text-align:center;cursor:pointer;pointer-events:auto;
+  transition:left .7s cubic-bezier(.16,1,.3,1),top .7s cubic-bezier(.16,1,.3,1),width .7s cubic-bezier(.16,1,.3,1),transform .45s cubic-bezier(.16,1,.3,1)}
+.qt.slow{--qc:var(--amber)} .qt.stop{--qc:var(--danger)}
+.qt[hidden]{display:none}
+.qm-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qt-r{position:relative;width:var(--d);height:var(--d);display:grid;place-items:center;transition:width .7s cubic-bezier(.16,1,.3,1),height .7s cubic-bezier(.16,1,.3,1)}
+.qt svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.qt svg circle{fill:none}
+.qt-tk{stroke:color-mix(in srgb,var(--qc) 38%,transparent);stroke-width:2.4;stroke-dasharray:.22 .78}
+.qt-tr{stroke:color-mix(in srgb,var(--qc) 13%,transparent);stroke-width:3.2}
+.qt-sh{stroke:var(--qc);stroke-width:3.2;stroke-dasharray:100 100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:50px 50px;
+  transition:stroke-dashoffset 1.2s cubic-bezier(.16,1,.3,1) .45s,stroke-width .3s;filter:drop-shadow(0 0 3px var(--qc))}
+.qt-sp{transform-origin:50px 50px;animation:qtspin var(--spin,20s) linear infinite}
+.qt-sp circle{stroke:color-mix(in srgb,var(--qc) 60%,transparent);stroke-width:1.1;stroke-dasharray:2.5 5.83}
+.qt.stop .qt-sp{animation:none}
+@keyframes qtspin{to{transform:rotate(360deg)}}
+.qt-b{position:absolute;width:16px;height:16px;border:0 solid var(--qc);opacity:.8;transition:translate .5s cubic-bezier(.16,1,.3,1),opacity .3s,border-color .3s}
+.qt-b.tl{left:-12px;top:-12px;border-width:1.5px 0 0 1.5px;--bx:-1;--by:-1} .qt-b.tr{right:-12px;top:-12px;border-width:1.5px 1.5px 0 0;--bx:1;--by:-1}
+.qt-b.bl{left:-12px;bottom:-12px;border-width:0 0 1.5px 1.5px;--bx:-1;--by:1} .qt-b.br{right:-12px;bottom:-12px;border-width:0 1.5px 1.5px 0;--bx:1;--by:1}
+.qt-in{position:relative;width:68%;aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:radial-gradient(circle,color-mix(in srgb,var(--qc) 10%,transparent),transparent 68%)}
+.qt-iso{font-style:normal;font-family:var(--display);font-weight:600;font-size:.8rem;letter-spacing:.18em;color:var(--qc)}
+.qt-n{font-family:var(--display);font-weight:600;font-size:2rem;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--text)}
+.qt-p{font-size:.7rem;color:var(--dim);white-space:nowrap}
+.qt.sm .qt-n{font-size:1.4rem} .qt.sm .qt-iso{font-size:.7rem}
+.qt-c{display:flex;flex-direction:column;align-items:center;gap:5px;width:max-content;max-width:calc(var(--d) + 80px)}
+.qt-name{font-weight:500;font-size:1rem;line-height:1.2;color:var(--text)}
+.qt-f{display:grid;grid-template-columns:repeat(3,auto);gap:0 12px}
+.qt-f > span{display:flex;flex-direction:column;align-items:center;gap:1px}
+.qt-f small{font-family:var(--display);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.qt-f b{font-family:var(--display);font-weight:600;font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qt.slow .qt-f .f2,.qt.stop .qt-f .f2{color:var(--qc)}
+.qt:hover .qt-b,.qt.hit .qt-b{translate:calc(var(--bx) * -6px) calc(var(--by) * -6px);opacity:1}
+.qt.hit{transform:scale(1.06)}
+.qt.hit .qt-sh{stroke-width:4.4}
+.qt.hit .qt-name{color:var(--qc)}
+.qt:focus-visible{outline:none}
+.qt:focus-visible .qt-r{outline:2px solid var(--qc);outline-offset:18px;border-radius:50%}
+.qt.ping .qt-in{animation:qtping 1s cubic-bezier(.16,1,.3,1)}
+@keyframes qtping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--qc) 55%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
+/* aggancio: il bersaglio parte dal reattore, poi il mirino si stringe */
+body.qmode .qt.new{animation:qtin .8s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(250ms + var(--k,0) * 90ms)}
+@keyframes qtin{from{transform:translate(var(--fx),var(--fy)) scale(.18);opacity:0}55%{opacity:1}to{transform:none;opacity:1}}
+body.qmode .qt.new .qt-b{animation:qtlock .7s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(620ms + var(--k,0) * 90ms)}
+@keyframes qtlock{from{translate:calc(var(--bx) * 18px) calc(var(--by) * 18px);opacity:0}}
+body.qmode .qt.new .qt-c{animation:qtcap .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(820ms + var(--k,0) * 90ms)}
+@keyframes qtcap{from{opacity:0;clip-path:inset(0 50% 0 50%)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){ .qt,.qt *,.qm-head,.rx.qm-in,body.v-hud #hudL,body.v-hud #hudR{animation:none!important;transition:none!important} }
