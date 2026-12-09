@@ -480,7 +480,7 @@ function renderWatch(d){
   $('#watchSub').textContent = g.length ? `${g.length}` : ''; $('#watchSub').className = g.some(x => x.prio === 0) ? 'urg' : '';
   if (!g.length){ const li = mk('li', 'none'); li.textContent = '✓ Niente da guardare adesso'; ul.appendChild(li); return; }
   D.seenUrg = D.seenUrg || new Set();
-  for (const v of g){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false });
+  for (const v of g){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.title = v.testo; li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false });
     if (D.data && v.prio === 0 && !D.seenUrg.has(v.id) && D.seenUrg.size) li.classList.add('fresh');
     ul.appendChild(li); }
   g.filter(v => v.prio === 0).forEach(v => D.seenUrg.add(v.id)); D.seenUrg.add('_');
@@ -650,6 +650,7 @@ const RP = (() => {
     p.dataset.t = t; $('#hudR') && $('#hudR').classList.toggle('chat', t === 'chat');
     tabs().forEach(b => { const on = b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.classList.remove('new'); });
     document.querySelectorAll('#hpRp .rp-b').forEach(b => { b.hidden = b.dataset.t !== t; });
+    if (t !== 'chat') requestAnimationFrame(fitTabs);
     if (t === 'chat' && !S.away) requestAnimationFrame(() => { const l = $('#log'); if (inPanel()) l.scrollTop = l.scrollHeight; });
   }
   function ping(t){ const b = $('#rpT' + t); if (!b || reduce) return; b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }
@@ -688,8 +689,33 @@ const RP = (() => {
   return { init, show, ping, place, hold, stick, tab:() => S.tab };
 })();
 
+/* HUD-NOSCROLL-v2 (09/12, «scorre ancora e non mi piace»): Da guardare e Squadra non scorrono — si tengono solo le voci che ci
+   stanno intere e in fondo «+N» apre il primo piano con l'elenco completo. Solo da PC e con la scheda aperta (nascosta non si misura). */
+function fitList(id, label, kind){
+  const box = $('#' + id); if (!box || innerWidth < 1100) return;
+  const host = box.parentElement; if (!host || host.hidden || !host.clientHeight) return;
+  box.querySelectorAll(':scope > .more').forEach(x => x.remove());
+  const items = [...box.children]; items.forEach(x => { x.hidden = false; });
+  if (host.scrollHeight <= host.clientHeight + 1 || items.length < 2) return;
+  const m = mk(box.tagName === 'UL' ? 'li' : 'div', 'more'); m.tabIndex = 0; m.setAttribute('role', 'button');
+  const go = () => openFx(kind); m.onclick = go; m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } };
+  box.appendChild(m);
+  let n = 0;
+  for (let i = items.length - 1; i >= 1; i--){
+    m.textContent = `+${n} ${label(n)}`;
+    if (host.scrollHeight <= host.clientHeight + 1) break;
+    items[i].hidden = true; n++;
+  }
+  m.textContent = `+${n} ${label(n)}`; m.title = 'Apri l\'elenco completo';
+  if (!n) m.remove();
+}
+function fitTabs(){
+  fitList('wl', n => n === 1 ? 'altra cosa da guardare' : 'altre cose da guardare', 'guardare');
+  fitList('tm', n => n === 1 ? 'altro agente' : 'altri agenti', 'squadra');
+}
 function fitFade(){   // HUD-NOSCROLL-v1
   for (const id of ['cl', 'fd']){ const e = $('#' + id); if (e) e.classList.toggle('over', e.scrollHeight > e.clientHeight + 2); }
+  fitTabs();
 }
 function render(d){
   D.data = d;
@@ -787,6 +813,7 @@ function setView(v){
   if (D.view !== 'hud' && orb.parentElement !== top) top.insertBefore(orb, top.firstChild);
   store.set('hudView', D.view); if (D.view !== 'hud'){ clearFocus(); closeFx(); QM.leave(); }
   try{ RP.place(); }catch(e){}
+  try{ D.syncBar && requestAnimationFrame(D.syncBar); }catch(e){}
   dispatchEvent(new Event('resize')); RX.run(); QM.run();
   if (D.view === 'hud'){ if (D.ok !== false) tick(); if (D.data) QM.update(D.data); } else scrollLog();
   schedule();
@@ -1414,6 +1441,13 @@ const QM = (() => {
 let unlockedFocus = false;
 function start(){
   build(); RX.init(); hook(); buildFx(); QM.init(); RP.init();
+  // HUD-NOSCROLL-v2: da PC la barra di scrittura sta sotto la colonna centrale e le colonne laterali arrivano fino in fondo
+  const bar = document.querySelector('.bar');
+  const syncBar = () => { const st = document.body.style;
+    if (innerWidth < 1100 || D.view !== 'hud'){ ['--cx', '--cw', '--barH'].forEach(k => st.removeProperty(k)); return; }
+    const c = $('#hudC').getBoundingClientRect(); if (!c.width) return;
+    st.setProperty('--cx', Math.round(c.left + c.width / 2) + 'px'); st.setProperty('--cw', Math.round(c.width) + 'px'); st.setProperty('--barH', bar.offsetHeight + 'px'); };
+  const ro = new ResizeObserver(syncBar); ro.observe($('#hudC')); ro.observe(bar); addEventListener('resize', syncBar); D.syncBar = syncBar;
   let rzT = 0; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (D.data){ try{ renderFleet(D.data); }catch(e){} } fitFade(); }, 200); });
   setTimeout(() => { unlockedFocus = true; }, 1500);
   // l'app scrive document.body.className in più punti (stato, dettatura): la classe della vista si rimette subito

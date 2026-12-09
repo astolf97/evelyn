@@ -4,7 +4,7 @@
 body.v-hud .hudc,body.v-hud .hudside{display:block}
 body.v-hud #log{display:none}
 body.v-hud #team,body.v-hud #plancia{display:none!important}
-body.v-hud main{display:block;overflow-y:auto;overflow-x:hidden;padding:0 12px 14px;scrollbar-width:thin;
+body.v-hud main{display:block;overflow-y:auto;overflow-x:hidden;padding:0 12px 14px;
   mask-image:linear-gradient(to bottom,transparent 0,#000 10px,#000 calc(100% - 14px),transparent 100%);
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10px,#000 calc(100% - 14px),transparent 100%)}
 body.v-chat .top{grid-template-columns:auto 1fr auto auto auto}   /* c'è un pulsante in più (plancia); hud.css viene prima dello stile dell'app */
@@ -247,8 +247,8 @@ body.v-hud #btnView .i-hud,body:not(.v-hud) #btnView .i-chat{display:none}
     grid-template-areas:"l c r" "l g r";gap:0 20px;padding:0 20px;overflow:hidden;mask-image:none;-webkit-mask-image:none}
   body.v-hud .hudc{grid-area:c}
   body.v-hud #log{display:flex;grid-area:g;min-height:0;max-width:none}
-  body.v-hud #hudL{grid-area:l;overflow-y:auto;padding:6px 2px 14px;scrollbar-width:thin}
-  body.v-hud #hudR{grid-area:r;overflow-y:auto;padding:6px 2px 14px;scrollbar-width:thin}
+  body.v-hud #hudL{grid-area:l;overflow-y:auto;padding:6px 2px 14px}
+  body.v-hud #hudR{grid-area:r;overflow-y:auto;padding:6px 2px 14px}
   body.v-hud .rx{width:min(100%,50vh)}
   body.v-hud .cap{display:none}
 }
@@ -290,7 +290,7 @@ body.fx-open.v-hud .hudc,body.fx-open.v-hud .hudside{filter:blur(7px) brightness
 .fx-title{flex:1;font-family:var(--display);font-weight:600;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
 .fx-x{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}
 .fx-x:hover{color:var(--text);border-color:var(--acc-line)} .fx-x svg{width:18px;height:18px}
-.fx-body{flex:1;min-height:0;overflow-y:auto;padding:2px 16px 12px;scrollbar-width:thin}
+.fx-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 16px 12px}
 .fx-say{flex:none;border-top:1px solid var(--line);padding:8px 14px 10px;background:rgba(5,10,17,.6)}
 .fx-say .cap,body.v-hud .fx-say .cap{display:block;margin:0;text-align:left;cursor:default;min-height:0;max-width:none}
 .fx-body.calm *{animation:none!important;transition:none!important}
@@ -546,8 +546,8 @@ body.qmode .qt.new .qt-c{animation:qtcap .5s cubic-bezier(.16,1,.3,1) both;anima
 @media (min-width:1100px){
   /* la conversazione sta nella scheda: al centro solo reattore, verdetto e legenda, centrati in altezza */
   body.v-hud:not(.qmode) main:not(:has(> #log)){grid-template-rows:minmax(0,1fr);grid-template-areas:"l c r"}
-  body.v-hud:not(.qmode) main:not(:has(> #log)) .hudc{display:flex;flex-direction:column;justify-content:center;min-height:0;padding-bottom:8px}
-  body.v-hud:not(.qmode) main:not(:has(> #log)) .rx{width:min(100%,60vh,680px)}
+  body.v-hud:not(.qmode) main:not(:has(> #log)) .hudc{display:flex;flex-direction:column;justify-content:center;min-height:0;padding-bottom:calc(var(--barH,0px) + 10px)}
+  body.v-hud:not(.qmode) main:not(:has(> #log)) .rx{width:min(100%,calc(100dvh - var(--barH,120px) - 200px),680px);min-width:260px}
   body.v-hud #hudR{display:flex;flex-direction:column}
   body.v-hud #hudR > #hpRp{flex:1 1 0;min-height:260px;display:flex;flex-direction:column;padding-bottom:10px}
   body.v-hud #hpRp .rp-b{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
@@ -603,8 +603,14 @@ body.qmode .qt.new .qt-c{animation:qtcap .5s cubic-bezier(.16,1,.3,1) both;anima
   body.v-hud .svc{margin-top:10px}
   body.v-hud .evy .tel{display:none}
   /* barra di scorrimento: sottile, del colore d'accento, più viva al passaggio; lo scorrimento non passa alla pagina */
-  body.v-hud #hpRp .rp-b,#rpChat > #log{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--cyan) 24%,transparent) transparent;overscroll-behavior:contain}
-  body.v-hud #hpRp .rp-b:hover,#rpChat > #log:hover{scrollbar-color:color-mix(in srgb,var(--cyan) 55%,transparent) transparent}
+  body.v-hud #hpRp .rp-b,#rpChat > #log{overflow-x:hidden;overscroll-behavior:contain}
+  body.v-hud #hpRp #hpWatch,body.v-hud #hpRp #hpTeam{overflow:hidden;padding-right:0}
+  body.v-hud #hpWatch .wl li{margin:0;padding:6px 6px}
+  body.v-hud #hpWatch .wl li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  body.v-hud #hpRp .more{display:block;margin-top:4px;padding:7px 8px;border-radius:2px;border:1px dashed var(--line2);color:var(--cyan);font-size:.8rem;text-align:center;cursor:pointer;transition:background .2s,border-color .2s}
+  body.v-hud #hpRp .more:hover{background:color-mix(in srgb,var(--cyan) 8%,transparent);border-color:var(--acc-line)}
+  body.v-hud #hpRp .more:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  body.v-hud #hpRp .wl li[hidden],body.v-hud #hpRp .ag[hidden]{display:none!important}
   #rpChat > #log{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 16px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(to bottom,transparent 0,#000 16px,#000 calc(100% - 10px),transparent)}
   /* «Nuovi messaggi» quando hai scorso in su per rileggere */
   .rp-new{position:absolute;left:50%;bottom:10px;z-index:2;display:flex;align-items:center;gap:5px;transform:translateX(-50%);padding:5px 12px 5px 9px;
@@ -636,3 +642,29 @@ body.qmode .qt.new .qt-c{animation:qtcap .5s cubic-bezier(.16,1,.3,1) both;anima
 @media (min-width:1100px) and (max-height:1000px){ body.v-hud #hudR > #hpFeed{flex-basis:150px} }
 @media (min-width:1100px) and (max-height:800px){ body.v-hud #hudR > #hpFeed{display:none} }
 @media (min-width:1100px) and (max-height:760px){ body.v-hud #hpPaesi .cl-sum{display:none} }
+
+/* ---------- HUD-SCROLLBAR-v1 (09/12, «la barra di scorrimento verticale deve essere più curata e con stile, sempre; quella orizzontale
+   è inutile»): una sola barra per tutta l'app — binario sottile al centro, cursore d'accento arrotondato che si allarga e si accende al
+   passaggio; nessuna barra orizzontale (le file di pulsanti che scorrono di lato restano scorrevoli col dito o con Maiusc + rotella).
+   In Chrome/Edge/Safari con gli pseudo-elementi; in Firefox (che non li ha) sottile e d'accento. ---------- */
+::-webkit-scrollbar{width:12px;height:0}
+::-webkit-scrollbar:horizontal{height:0;display:none}
+::-webkit-scrollbar-track{background:linear-gradient(90deg,transparent 5.5px,rgba(150,190,230,.10) 5.5px,rgba(150,190,230,.10) 6.5px,transparent 6.5px);margin:8px 0}
+::-webkit-scrollbar-thumb{min-height:36px;border:4px solid transparent;border-radius:999px;background-clip:padding-box;
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--cyan) 70%,transparent),color-mix(in srgb,var(--cyan) 38%,transparent))}
+::-webkit-scrollbar-thumb:hover{border-width:3px;background-image:linear-gradient(180deg,var(--cyan),color-mix(in srgb,var(--cyan) 62%,transparent))}
+::-webkit-scrollbar-thumb:active{border-width:3px;background-image:linear-gradient(180deg,#fff 0,var(--cyan) 30%,var(--cyan))}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-corner{background:transparent}
+@supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--cyan) 50%,transparent) transparent}
+}
+html{overflow-x:hidden} body{overflow-x:clip}   /* clip: il body non diventa un contenitore che scorre */
+
+/* HUD-NOSCROLL-v2: da PC la barra di scrittura (domande rapide e campo) galleggia in fondo alla colonna centrale; le colonne laterali
+   prendono tutta l'altezza fino al bordo; il centro lascia sotto lo spazio della barra (--barH misurata) */
+@media (min-width:1100px){
+  body.v-hud .bar{position:fixed;bottom:0;left:var(--cx,50%);transform:translateX(-50%);width:min(880px,var(--cw,880px));max-width:none;z-index:6}
+  body.v-hud .hudc{padding-bottom:calc(var(--barH,0px) + 8px)}
+  body.v-hud #hudL,body.v-hud #hudR{padding-bottom:14px}
+}
