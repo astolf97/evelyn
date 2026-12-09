@@ -49,21 +49,20 @@ function build(){
     <section class="hp" id="hpFleet"><i class="scan"></i><h3>Flotta<small id="fleetSub"></small></h3>
       <div class="fl-top"><svg class="fl-don" id="flDon" viewBox="0 0 120 120" role="img" aria-label="SIM per stato"></svg>
         <div class="fl-k"><div class="fl-tel"><span>Telefoni online</span><b id="flTel">—</b><small id="flTelS"></small></div>
-          <ul class="fl-st" id="flSt"></ul></div></div>
-      <div class="fl-ops" id="flOps"></div></section>
-    <section class="hp" id="hpPaesi"><i class="scan"></i><h3>Paesi<small id="paesiSub"></small></h3><div class="cl" id="cl"></div><div class="cl-sum" id="clSum"></div></section>`;
-  const R = mk('div', 'hudside'); R.id = 'hudR';
-  R.innerHTML = `<section class="hp rp" id="hpRp"><i class="scan"></i>
-      <div class="rp-tabs" role="tablist" aria-label="Pannello di destra">
-        <button type="button" role="tab" data-t="chat" id="rpTchat" aria-controls="rpChat">Chat<i class="rp-dot" aria-hidden="true"></i></button>
-        <button type="button" role="tab" data-t="watch" id="rpTwatch" aria-controls="hpWatch">Da guardare<b id="watchSub"></b></button>
-        <button type="button" role="tab" data-t="team" id="rpTteam" aria-controls="hpTeam">Squadra<b id="teamSub"></b></button></div>
-      <div class="rp-b" role="tabpanel" data-t="chat" id="rpChat" aria-labelledby="rpTchat"><button type="button" class="rp-new" id="rpNew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Nuovi messaggi</button></div>
-      <div class="rp-b" role="tabpanel" data-t="watch" id="hpWatch" aria-labelledby="rpTwatch"><ul class="wl" id="wl"></ul></div>
-      <div class="rp-b" role="tabpanel" data-t="team" id="hpTeam" aria-labelledby="rpTteam"><div class="tm" id="tm"></div></div></section>
-    <section class="hp" id="hpFeed"><i class="scan"></i><h3><i class="livedot"></i>Attività<small>ultime 6 ore</small></h3><ul class="fd" id="fd"></ul></section>
+          <ul class="fl-st" id="flSt"></ul></div></div></section>
+    <section class="hp" id="hpPaesi"><i class="scan"></i><h3>Paesi<small id="paesiSub"></small></h3>
+      <div class="kp pk"><div><span>In attesa</span><b id="pWait">—</b><small id="pWaitS"></small></div>
+        <div><span>Capacità</span><b id="pCap">—</b><small>SMS al minuto</small></div>
+        <div><span>SIM pronte</span><b id="pSim">—</b><small id="pSimS"></small></div></div></section>
     <section class="hp" id="hpSys"><i class="scan"></i><h3>Sistema<small id="sysSub">60 minuti</small></h3><div class="sy-g" id="syg"></div>
-      <div class="svc" id="svc"></div><div class="evy" id="evy"></div></section>`;
+      <div class="svc" id="svc"></div><div class="evy" id="evy"></div></section>
+    <section class="hp" id="hpFeed"><i class="scan"></i><h3><i class="livedot"></i>Attività<small>ultime 6 ore</small></h3><ul class="fd" id="fd"></ul></section>`;
+  const R = mk('div', 'hudside'); R.id = 'hudR';
+  R.innerHTML = `<section class="hp sq" id="hpTeam"><i class="scan"></i><h3>Squadra<small id="teamSub"></small></h3>
+      <div class="sqd" id="tm" role="list"></div><div class="sq-say" id="sqSay" hidden></div></section>
+    <section class="hp wt" id="hpWatch"><i class="scan"></i><h3>Da guardare<small id="watchSub"></small></h3><ul class="wl" id="wl"></ul></section>
+    <section class="hp rp" id="hpRp"><i class="scan"></i><h3>Chat<small id="chatSub">con Evelyn</small></h3>
+      <div class="rp-b" id="rpChat"><button type="button" class="rp-new" id="rpNew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Nuovi messaggi</button></div></section>`;
   main.insertBefore(c, main.firstChild); main.appendChild(L); main.appendChild(R);
   [...document.querySelectorAll('.hp')].forEach((p, i) => { p.style.setProperty('--i', i); p.appendChild(mk('i', 'edge')); });
   const btn = mk('button', 'icon'); btn.id = 'btnView'; btn.type = 'button'; btn.title = 'Plancia o conversazione'; btn.setAttribute('aria-label', 'Plancia o conversazione');
@@ -76,9 +75,7 @@ function build(){
 }
 
 /* ---------- numeri che scorrono ---------- */
-const TABBED = { hpWatch:'watch', hpTeam:'team', rpChat:'chat' };   // HUD-RP-v1: pannelli dentro le schede di destra → si accende la scheda
-const flash = id => { const t = TABBED[id]; if (t && innerWidth >= 1100){ RP.ping(t); return; }
-  const s = $('#' + id); if (!s || reduce) return; s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); };
+const flash = id => { const s = $('#' + id); if (!s || reduce) return; s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); };
 /* EVELYN-HUD-v2: numeri a rulli (contachilometri): ogni cifra scorre fino al valore nuovo, da destra a sinistra; il primo giro parte da zero */
 function roll(node, str){
   if (!node) return;
@@ -241,13 +238,7 @@ const RX = (() => {
     ctx.clearRect(0, 0, S, S);
     if (!grid) drawGrid();
     ctx.globalAlpha = be; ctx.drawImage(grid, 0, 0, S, S); ctx.globalAlpha = 1;
-    // radar
-    if (!reduce && !Q.lite && ctx.createConicGradient){
-      const rc0 = alarm ? ST_RGB.bad : col, g = ctx.createConicGradient(sweep - .9, C, C);
-      g.addColorStop(0, rgba(rc0, 0)); g.addColorStop(.14, rgba(rc0, .11 + energy * .06)); g.addColorStop(.145, rgba(rc0, 0)); g.addColorStop(1, rgba(rc0, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C, C, R * .9, 0, 6.283); ctx.arc(C, C, R * .47, 0, 6.283, true); ctx.fill();
-      ctx.strokeStyle = rgba(rc0, .35); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(C + Math.cos(sweep) * R * .47, C + Math.sin(sweep) * R * .47); ctx.lineTo(C + Math.cos(sweep) * R * .9, C + Math.sin(sweep) * R * .9); ctx.stroke();
-    }
+    // HUD-SPOT-v1 (09/12, «il radar no, i lampeggi sì»): il raggio che girava non si disegna più; i paesi lampeggiano ancora a turno
     // onde: un aggiornamento dei dati attraversa il reattore
     shocks = shocks.filter(s => { s.t += dt / 1.5; if (s.t >= 1) return false; const e = 1 - Math.pow(1 - s.t, 3), r = R * (.36 + e * .64), c = s.col || col;
       ctx.strokeStyle = rgba(c, (1 - s.t) * .55); ctx.lineWidth = 1 + (1 - s.t) * 2.5; ctx.beginPath(); ctx.arc(C, C, r, 0, 6.283); ctx.stroke();
@@ -474,61 +465,90 @@ function renderOggi(d){
     });
   }
 }
+/* HUD-SPOT-v1 (09/12, «il da guardare va ripensato: la chat la voglio sempre aperta a destra»): al massimo tre righe di una riga
+   sola (testo intero nel suggerimento), «+N» apre l'elenco completo in primo piano */
 function renderWatch(d){
   const ul = $('#wl'), g = d.guardare || [], key = JSON.stringify(g.map(x => x.id));
+  const ws = $('#watchSub'); ws.textContent = g.length ? `${g.length}` : ''; ws.className = g.some(x => x.prio === 0) ? 'urg' : g.length ? 'att' : '';
   if (ul.dataset.k === key) return; ul.dataset.k = key; ul.innerHTML = '';
-  $('#watchSub').textContent = g.length ? `${g.length}` : ''; $('#watchSub').className = g.some(x => x.prio === 0) ? 'urg' : '';
   if (!g.length){ const li = mk('li', 'none'); li.textContent = '✓ Niente da guardare adesso'; ul.appendChild(li); return; }
   D.seenUrg = D.seenUrg || new Set();
-  for (const v of g){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.title = v.testo; li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false });
-    if (D.data && v.prio === 0 && !D.seenUrg.has(v.id) && D.seenUrg.size) li.classList.add('fresh');
+  const MAX = innerWidth >= 1100 ? 3 : 99;
+  for (const v of g.slice(0, g.length > MAX ? MAX - 1 : MAX)){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.title = v.testo;
+    li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false });
+    if (D.data && v.prio === 0 && !D.seenUrg.has(v.id) && D.seenUrg.size){ li.classList.add('fresh'); SPOT.alert(); }
     ul.appendChild(li); }
+  if (g.length > MAX){ const n = g.length - (MAX - 1), m = mk('li', 'more'); m.tabIndex = 0; m.setAttribute('role', 'button');
+    m.textContent = `+${n} ${n === 1 ? 'altra' : 'altre'} · vedi tutto`; m.onclick = () => openFx('guardare');
+    m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFx('guardare'); } }; ul.appendChild(m); }
   g.filter(v => v.prio === 0).forEach(v => D.seenUrg.add(v.id)); D.seenUrg.add('_');
   flash('hpWatch');
 }
+/* Paesi da PC: tre numeri — in attesa, capacità al minuto, SIM pronte; l'elenco dei paesi è nel dettaglio (giro dei dettagli) */
 function renderPaesi(d){
-  const r = d.rete || {}, ps = r.paesi || [], box = $('#cl');
-  if (!ps.length){ box.innerHTML = ''; box.appendChild(mk('p', 'hempty', 'Nessun paese con messaggi in attesa.')); }
-  else {
-    const mx = Math.max(1, ...ps.map(p => p.coda)), have = new Map([...box.querySelectorAll('.cr')].map(e => [e.dataset.iso, e]));
-    const keep = new Set();
-    ps.forEach(p => {
-      let e = have.get(p.iso);
-      if (!e){ e = mk('div', 'cr'); e.dataset.iso = p.iso; e.innerHTML = '<span class="f"></span><span class="bar"><i></i></span><span class="n"></span><span class="m"></span>';
-        e.onclick = () => handleUser(`Com'è la coda verso ${p.iso}?`, [], { quick:true }); }
-      box.appendChild(e); keep.add(p.iso);
-      e.querySelector('.f').innerHTML = ''; e.querySelector('.f').append(document.createTextNode(p.flag || ''), mk('small', '', p.iso));
-      e.querySelector('.bar i').style.width = Math.max(2, p.coda / mx * 100) + '%';
-      e.querySelector('.bar i').style.setProperty('--spd', p.al_min ? Math.max(.35, Math.min(4, 30 / p.al_min)) + 's' : '0s');
-      roll(e.querySelector('.n'), p.coda ? kf(p.coda) : '0');
-      const eta = p.eta_min ? (p.eta_min >= 90 ? `~${nf(p.eta_min / 60, 1)} h` : `~${Math.round(p.eta_min)} min`) : '';
-      e.querySelector('.m').textContent = [`${p.pronte} SIM pronte`, p.al_min ? `${nf(p.al_min, 1)}/min` : (p.coda ? 'fermo' : ''), eta].filter(Boolean).join(' · ');
-      e.classList.toggle('stop', !!p.coda && !p.al_min); e.classList.toggle('slow', !!(p.eta_min && p.eta_min > 120));
-    });
-    have.forEach((e, iso) => { if (!keep.has(iso)) e.remove(); });
-    box.querySelectorAll('.hempty').forEach(x => x.remove());
-  }
-  $('#paesiSub').textContent = ps.length ? `${ps.filter(p => p.coda).length} in attesa` : '';
-  $('#clSum').innerHTML = '';
-  if (r.cap_min){ const a = mk('span'); a.append('capacità ', mk('b', '', nf(r.cap_min) + '/min')); const b = mk('span'); b.append('SIM pronte ', mk('b', '', `${nf(r.sim_pronte)} di ${nf(r.sim_tot)}`)); $('#clSum').append(a, b); }
+  const r = d.rete || {}, ps = r.paesi || [], wait = ps.reduce((a, p) => a + (p.coda || 0), 0), np = ps.filter(p => p.coda).length;
+  rollNum($('#pWait'), ps.length ? wait : null, v => kf(v)); $('#pWaitS').textContent = np ? `${np} ${np === 1 ? 'paese' : 'paesi'}` : 'niente in coda';
+  rollNum($('#pCap'), r.cap_min, v => nf(v)); rollNum($('#pSim'), r.sim_pronte, v => nf(v)); $('#pSimS').textContent = r.sim_tot ? `su ${nf(r.sim_tot)}` : '';
+  $('#paesiSub').textContent = np ? `${np} in attesa` : '';
+  $('#pWait').closest('div').classList.toggle('stop', ps.some(p => p.coda > 0 && !p.al_min));
 }
+function paesiRows(ps){   // righe dei paesi per il dettaglio
+  const box = mk('div', 'cl'), mx = Math.max(1, ...ps.map(p => p.coda));
+  ps.forEach((p, i) => {
+    const e = mk('div', 'cr'); e.style.setProperty('--i', i);
+    e.innerHTML = '<span class="f"></span><span class="bar"><i></i></span><span class="n"></span><span class="m"></span>';
+    e.querySelector('.f').append(document.createTextNode(p.flag || ''), mk('small', '', p.iso));
+    const bi = e.querySelector('.bar i'); bi.style.setProperty('--spd', p.al_min ? Math.max(.35, Math.min(4, 30 / p.al_min)) + 's' : '0s');
+    requestAnimationFrame(() => requestAnimationFrame(() => { bi.style.width = Math.max(2, p.coda / mx * 100) + '%'; }));
+    e.querySelector('.n').textContent = p.coda ? kf(p.coda) : '0';
+    const eta = p.eta_min ? (p.eta_min >= 90 ? `~${nf(p.eta_min / 60, 1)} h` : `~${Math.round(p.eta_min)} min`) : '';
+    e.querySelector('.m').textContent = [regionName(p.iso === 'UK' ? 'GB' : p.iso), `${p.pronte} SIM pronte`, p.al_min ? `${nf(p.al_min, 1)}/min` : (p.coda ? 'fermo' : ''), eta].filter(Boolean).join(' · ');
+    e.classList.toggle('stop', !!p.coda && !p.al_min); e.classList.toggle('slow', !!(p.eta_min && p.eta_min > 120));
+    e.onclick = () => handleUser(`Com'è la coda verso ${p.iso}?`, [], { quick:true });
+    box.appendChild(e);
+  });
+  return box;
+}
+/* HUD-SPOT-v1 (09/12, «la squadra a destra: dei pallini per ognuno, quando hanno una notifica si aprono o gli viene il +1»): un pallino
+   per agente con l'iniziale e l'anello del suo stato (gira se lavora a una missione); un rapporto nuovo dall'ultima volta che l'hai
+   guardato = «+1» e il pallino si apre: sotto la fila compare cosa dice, per qualche secondo. Un tocco chiede a Evelyn cosa dice. */
+const SQ = { seen:null, sayT:0, said:'' };
 function renderTeam(d){
   const box = $('#tm'), sq = d.squadra || [];
-  box.innerHTML = '';
-  let lav = 0;
-  for (const a of sq){
-    const e = mk('div', 'ag ' + (a.stato || 'idle') + (a.lavora ? ' run' : ''));
-    e.appendChild(mk('div', 'av', (a.nome || '?').charAt(0)));
-    const nm = mk('div', 'nm', a.nome); nm.appendChild(mk('small', '', a.ruolo || '')); if (a.ts){ const t = mk('time', '', ago(a.ts)); nm.appendChild(t); } e.appendChild(nm);
-    e.appendChild(mk('div', 'sy', a.sintesi || 'In attesa del primo giro.'));
-    if (a.lavora){ lav++; e.appendChild(mk('div', 'ms', 'Al lavoro: ' + a.lavora)); }
-    else if (a.prossima) e.appendChild(mk('div', 'ms q', 'In coda: ' + a.prossima));
-    e.onclick = () => handleUser(`Cosa dice ${a.nome}?`, [], { quick:false });
+  if (!SQ.seen){ SQ.seen = store.get('hudAgSeen', null); if (!SQ.seen){ SQ.seen = {}; sq.forEach(a => { SQ.seen[a.id] = a.ts || 0; }); store.set('hudAgSeen', SQ.seen); } }
+  const have = new Map([...box.children].map(e => [e.dataset.id, e]));
+  let lav = 0, nuovi = 0, fresh = null;
+  sq.forEach(a => {
+    let e = have.get(a.id);
+    if (!e){ e = mk('button', 'sqa'); e.type = 'button'; e.dataset.id = a.id; e.setAttribute('role', 'listitem');
+      e.innerHTML = '<span class="sqa-av"><b></b><em></em></span><span class="sqa-n"></span>';
+      e.onclick = () => { SQ.seen[a.id] = Math.max(SQ.seen[a.id] || 0, (D.data && (D.data.squadra || []).find(x => x.id === a.id) || {}).ts || 0); store.set('hudAgSeen', SQ.seen);
+        e.classList.remove('nuovo'); handleUser(`Cosa dice ${a.nome}?`, [], { quick:false }); };
+      e.onmouseenter = () => say(a.id, true); e.onfocus = () => say(a.id, true); }
     box.appendChild(e);
-  }
-  const att = sq.filter(a => a.stato === 'warn' || a.stato === 'bad').length;   // HUD-RP-v1: nella scheda solo un numero breve
-  const ts = $('#teamSub'); ts.textContent = lav || att || ''; ts.className = lav ? 'run' : att ? 'att' : '';
-  ts.title = lav ? `${lav} al lavoro` : att ? `${att} con qualcosa da guardare` : '';
+    const isNew = a.ts && a.ts > (SQ.seen[a.id] || 0);
+    e.className = 'sqa ' + (a.stato || 'idle') + (a.lavora ? ' run' : '') + (isNew ? ' nuovo' : '');
+    e.querySelector('b').textContent = (a.nome || '?').charAt(0); e.querySelector('em').textContent = isNew ? '+1' : '';
+    e.querySelector('.sqa-n').textContent = a.nome;
+    e.title = `${a.nome}${a.ruolo ? ' · ' + a.ruolo : ''}${a.ts ? ' · ' + ago(a.ts) : ''}\n${a.lavora ? 'Al lavoro: ' + a.lavora : (a.sintesi || 'In attesa del primo giro.')}`;
+    e.setAttribute('aria-label', `${a.nome}: ${a.lavora ? 'al lavoro' : ({ ok:'tutto bene', warn:'da guardare', bad:'problema' }[a.stato] || 'in attesa')}${isNew ? ', rapporto nuovo' : ''}`);
+    if (a.lavora) lav++;
+    if (isNew){ nuovi++; if (!fresh || a.ts > fresh.ts) fresh = a; }
+  });
+  have.forEach((e, id) => { if (!sq.some(a => a.id === id)) e.remove(); });
+  const ts = $('#teamSub'); ts.textContent = nuovi ? `${nuovi} ${nuovi === 1 ? 'novità' : 'novità'}` : lav ? `${lav} al lavoro` : `${sq.length} agenti`; ts.className = nuovi ? 'new' : '';
+  if (fresh && SQ.said !== fresh.id + ':' + fresh.ts){ SQ.said = fresh.id + ':' + fresh.ts; say(fresh.id); }
+}
+function say(id, hover){   // il pallino «si apre»: sotto la fila cosa dice l'agente, poi si richiude
+  const a = (D.data && D.data.squadra || []).find(x => x.id === id), box = $('#sqSay'); if (!a || !box) return;
+  clearTimeout(SQ.sayT);
+  document.querySelectorAll('#tm .sqa').forEach(e => e.classList.toggle('open', e.dataset.id === id));
+  box.hidden = false; box.className = 'sq-say ' + (a.stato || 'idle'); box.innerHTML = '';
+  const hd = mk('div', 'sq-h'); hd.append(mk('b', '', a.nome), mk('span', '', [a.ruolo, a.ts ? ago(a.ts) : ''].filter(Boolean).join(' · '))); box.appendChild(hd);
+  box.appendChild(mk('p', '', a.lavora ? 'Al lavoro: ' + a.lavora : (a.sintesi || 'In attesa del primo giro.')));
+  const btn = [...document.querySelectorAll('#tm .sqa')].find(e => e.dataset.id === id);
+  if (btn){ const r = btn.getBoundingClientRect(), pr = box.parentElement.getBoundingClientRect(); box.style.setProperty('--ax', Math.round(r.left + r.width / 2 - pr.left) + 'px'); }
+  SQ.sayT = setTimeout(() => { box.hidden = true; document.querySelectorAll('#tm .sqa.open').forEach(e => e.classList.remove('open')); }, hover ? 4000 : 9000);
 }
 function renderFeed(d){
   const ul = $('#fd'), ev = d.attivita || [];
@@ -612,62 +632,46 @@ function renderFleet(d){
   if (svg.dataset.k !== html){ svg.dataset.k = html; svg.innerHTML = html; svg.setAttribute('aria-label', `${ready} SIM pronte su ${tot}`); }
   const st = $('#flSt'); st.innerHTML = '';
   FL_ST.forEach(([k, lab, cls]) => { const n = sum(k); if (!n && k !== 'pronte') return; const li = mk('li', cls); li.append(mk('i'), mk('b', '', nf(n)), mk('span', '', lab)); st.appendChild(li); });
-  // un pallino per SIM, per operatore (al massimo 6 righe, poi «altri»)
-  const box = $('#flOps'); box.innerHTML = '';
-  const MAXR = innerWidth < 1100 || innerHeight >= 1000 ? 6 : innerHeight >= 860 ? 5 : 4;   // HUD-NOSCROLL-v1: le colonne non scorrono
+}
+function fleetOps(d, MAXR = 10){   // righe per operatore con un pallino per SIM (dettaglio della flotta)
+  const r = d.rete || {};
+  let ops = (r.operatori || []).map(o => Object.assign({}, o, { tot:(o.tot || 0) - (o.ricezione || 0) })).filter(o => o.tot > 0);
+  const box = mk('div', 'fl-ops');
   let rows = ops.slice(0, MAXR);
   if (ops.length > MAXR){ const rest = ops.slice(MAXR - 1), o = { label:`altri ${rest.length}` };
     FL_ST.forEach(([k]) => { o[k] = rest.reduce((a, x) => a + (x[k] || 0), 0); }); o.tot = rest.reduce((a, x) => a + x.tot, 0); rows = ops.slice(0, MAXR - 1).concat([o]); }
-  for (let o of rows){
-    const lab = !o.label || o.label === '?' ? 'senza operatore' : o.label, row = mk('div', 'fo'), nm = mk('span', 'fo-n'); nm.textContent = lab; nm.title = lab; o = Object.assign({}, o, { label:lab });
-    const dots = mk('span', 'fo-d'), max = 30;
-    let left = Math.min(max, o.tot);
-    FL_ST.forEach(([k, lab, cls]) => { for (let i = 0; i < (o[k] || 0) && left > 0; i++, left--){ const p = mk('i', cls); p.title = lab; dots.appendChild(p); } });
+  rows.forEach((o, i) => {
+    const lab = !o.label || o.label === '?' ? 'senza operatore' : o.label, row = mk('div', 'fo'), nm = mk('span', 'fo-n'); nm.textContent = lab; nm.title = lab;
+    row.style.setProperty('--i', i);
+    const dots = mk('span', 'fo-d'), max = 48; let left = Math.min(max, o.tot);
+    FL_ST.forEach(([k, l2, cls]) => { for (let n = 0; n < (o[k] || 0) && left > 0; n++, left--){ const pt = mk('i', cls); pt.title = l2; dots.appendChild(pt); } });
     if (o.tot > max) dots.appendChild(mk('em', '', `+${o.tot - max}`));
+    const why = FL_ST.slice(1).filter(([k]) => o[k]).map(([k, l2]) => `${o[k]} ${l2}`).join(' · ');
     const n = mk('span', 'fo-c'); n.append(mk('b', '', nf(o.pronte || 0)), `/${nf(o.tot)}`);
-    const why = FL_ST.slice(1).filter(([k]) => o[k]).map(([k, lab]) => `${o[k]} ${lab}`).join(' · ');
-    row.title = `${o.label}: ${o.pronte || 0} pronte su ${o.tot}${why ? ' · ' + why : ''}`;
-    row.append(nm, dots, n);
-    row.onclick = () => handleUser(o.op && o.op !== 'sim' ? `Come stanno le SIM ${o.label}?` : 'Come stanno le SIM?', [], { quick:false });
+    const w = mk('span', 'fo-w', why || 'tutte pronte');
+    row.title = `${lab}: ${o.pronte || 0} pronte su ${o.tot}${why ? ' · ' + why : ''}`;
+    row.append(nm, dots, n, w);
+    if (o.op) row.onclick = () => handleUser(`Come stanno le SIM ${lab}?`, [], { quick:false });
     box.appendChild(row);
-  }
+  });
   if (!rows.length) box.appendChild(mk('p', 'hempty', 'Nessuna SIM dal gateway.'));
+  return box;
 }
 
-/* ---------- HUD-RP-v1 (09/12, «quando scrive lo sostituisce al da guardare a destra, così non si perde la chat, con uno switch per
-   da guardare / squadra»): da PC la colonna destra ha tre schede. La conversazione vera (#log, con le proposte Esegui/No) si sposta
-   lì dentro: quando qualcuno scrive la scheda passa da sola a «Conversazione»; dopo 5 minuti senza messaggi torna a «Da guardare»
-   se non l'hai scelta tu. Sul telefono e nella vista conversazione #log resta dov'era. ---------- */
+/* ---------- HUD-RP-v1 / HUD-SPOT-v1 (09/12): da PC la conversazione vera (#log, con le proposte Esegui/No) sta sempre aperta nella
+   colonna destra, sotto la squadra e «da guardare». Sul telefono e nella vista conversazione #log resta dov'era. Se hai scorso in su
+   per rileggere, un messaggio nuovo non ti riporta giù: compare «Nuovi messaggi». ---------- */
 const RP = (() => {
   const desk = matchMedia('(min-width:1100px)');
-  const S = { tab:'watch', manual:false, idleT:null, home:null, ready:false, away:false };
+  const S = { home:null, away:false };
   const inPanel = () => { const l = $('#log'); return !!(l && l.parentElement && l.parentElement.id === 'rpChat'); };
-  const tabs = () => [...document.querySelectorAll('#hpRp [role="tab"]')];
-  function show(t, how = 'auto'){
-    if (!['chat', 'watch', 'team'].includes(t)) return;
-    S.tab = t; if (how === 'user') S.manual = t !== 'watch'; else if (how === 'auto') S.manual = false;
-    const p = $('#hpRp'); if (!p) return;
-    p.dataset.t = t; $('#hudR') && $('#hudR').classList.toggle('chat', t === 'chat');
-    tabs().forEach(b => { const on = b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.classList.remove('new'); });
-    document.querySelectorAll('#hpRp .rp-b').forEach(b => { b.hidden = b.dataset.t !== t; });
-    if (t !== 'chat') requestAnimationFrame(fitTabs);
-    if (t === 'chat' && !S.away) requestAnimationFrame(() => { const l = $('#log'); if (inPanel()) l.scrollTop = l.scrollHeight; });
-  }
-  function ping(t){ const b = $('#rpT' + t); if (!b || reduce) return; b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }
-  function place(){   // #log nella scheda solo da PC con la plancia aperta
+  function place(){
     const log = $('#log'), box = $('#rpChat'); if (!log || !box) return;
-    if (!S.home){ S.home = { parent:log.parentElement, next:log.nextSibling }; }
-    const inPanel = desk.matches && D.view === 'hud';
-    if (inPanel && log.parentElement !== box){ box.appendChild(log); log.scrollTop = log.scrollHeight; }
-    else if (!inPanel && log.parentElement === box){ S.home.parent.insertBefore(log, S.home.next && S.home.next.parentElement === S.home.parent ? S.home.next : null); }
+    if (!S.home) S.home = { parent:log.parentElement, next:log.nextSibling };
+    const want = desk.matches && D.view === 'hud';
+    if (want && log.parentElement !== box){ box.insertBefore(log, box.firstChild); log.scrollTop = log.scrollHeight; }
+    else if (!want && log.parentElement === box){ S.home.parent.insertBefore(log, S.home.next && S.home.next.parentElement === S.home.parent ? S.home.next : null); }
   }
-  function written(mine){   // un messaggio nuovo: si guarda la conversazione (se scrive Evelyn da sola mentre guardi la Squadra, solo il pallino)
-    if (!S.ready || !desk.matches || D.view !== 'hud') return;
-    if (S.tab !== 'chat'){ if (!mine && S.manual && S.tab === 'team') $('#rpTchat').classList.add('new'); else show('chat', 'auto'); }
-    clearTimeout(S.idleT);
-    S.idleT = setTimeout(() => { if (S.tab === 'chat' && !S.manual && !$('#hpRp').contains(document.activeElement) && !$('#hudR').matches(':hover')) show('watch', 'auto'); }, 5 * 60000);
-  }
-  // HUD-NOSCROLL-v1: se hai scorso in su per rileggere, un messaggio nuovo non ti riporta giù: compare «Nuovi messaggi»
   function hold(){ if (!inPanel() || !S.away) return false; const n = $('#rpNew'); if (n) n.hidden = false; return true; }
   function stick(){ S.away = false; const n = $('#rpNew'); if (n) n.hidden = true; }
   function bottom(){ const l = $('#log'); stick(); if (l) l.scrollTop = l.scrollHeight; }
@@ -675,48 +679,186 @@ const RP = (() => {
     const log = $('#log');
     log.addEventListener('scroll', () => { if (!inPanel()) return; S.away = log.scrollHeight - log.scrollTop - log.clientHeight > 120; if (!S.away) stick(); }, { passive:true });
     $('#rpNew').onclick = bottom;
-    tabs().forEach(b => {
-      b.onclick = () => show(b.dataset.t, 'user');
-      b.onkeydown = e => { const all = tabs(), i = all.indexOf(b), k = { ArrowRight:1, ArrowLeft:-1 }[e.key]; if (!k) return; e.preventDefault(); const n = all[(i + k + all.length) % all.length]; n.focus(); show(n.dataset.t, 'user'); };
-    });
-    show('watch', 'init'); place();
-    desk.addEventListener('change', place);
-    new MutationObserver(ms => { const add = ms.flatMap(m => [...m.addedNodes]).filter(n => n.nodeType === 1 && /\b(msg|card-p|err)\b/.test(n.className));
-      if (add.length) written(add.some(n => n.classList.contains('user'))); })
-      .observe($('#log'), { childList:true });
-    setTimeout(() => { S.ready = true; }, 2500);   // il benvenuto e il buongiorno dell'avvio non spostano la scheda
+    place(); desk.addEventListener('change', place);
   }
-  return { init, show, ping, place, hold, stick, tab:() => S.tab };
+  return { init, place, hold, stick };
 })();
-
-/* HUD-NOSCROLL-v2 (09/12, «scorre ancora e non mi piace»): Da guardare e Squadra non scorrono — si tengono solo le voci che ci
-   stanno intere e in fondo «+N» apre il primo piano con l'elenco completo. Solo da PC e con la scheda aperta (nascosta non si misura). */
-function fitList(id, label, kind){
-  const box = $('#' + id); if (!box || innerWidth < 1100) return;
-  const host = box.parentElement; if (!host || host.hidden || !host.clientHeight) return;
-  box.querySelectorAll(':scope > .more').forEach(x => x.remove());
-  const items = [...box.children]; items.forEach(x => { x.hidden = false; });
-  if (host.scrollHeight <= host.clientHeight + 1 || items.length < 2) return;
-  const m = mk(box.tagName === 'UL' ? 'li' : 'div', 'more'); m.tabIndex = 0; m.setAttribute('role', 'button');
-  const go = () => openFx(kind); m.onclick = go; m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } };
-  box.appendChild(m);
-  let n = 0;
-  for (let i = items.length - 1; i >= 1; i--){
-    m.textContent = `+${n} ${label(n)}`;
-    if (host.scrollHeight <= host.clientHeight + 1) break;
-    items[i].hidden = true; n++;
+function fitFade(){   // HUD-NOSCROLL-v1: le liste che non ci stanno si sfumano in fondo
+  for (const id of ['fd']){ const e = $('#' + id); if (e) e.classList.toggle('over', e.scrollHeight > e.clientHeight + 2); }
+}
+/* ---------- HUD-SPOT-v1 (09/12): il giro dei dettagli ----------
+   Richiesta dell'utente: «ogni 30 s, se non parla e non deve segnalare niente, dal reattore allunga un connettore e porta davanti il
+   dato di oggi, al centro ingrandito come un focus, con il dettaglio diviso meglio (da che cliente, che paese, costi, guadagni); dopo x
+   secondi un connettore chiude l'altro e mette davanti la flotta (operatori), poi i paesi».
+   Da PC: dopo 30 s senza conversazione, tasti né tocchi, con Evelyn a riposo, senza primo piano né modalità coda e senza un urgente
+   nuovo nell'ultimo minuto, parte il giro Oggi → Flotta → Paesi: un filo di luce esce dal bordo del reattore verso il pannello, la
+   scheda esce dal pannello e arriva al centro (il reattore si spegne dietro), resta 11 s (ferma se ci passi sopra), poi torna nel suo
+   pannello e il filo va al successivo. Qualsiasi tasto, tocco, messaggio o voce ferma il giro subito. Interruttore nelle impostazioni. */
+const SPOT = (() => {
+  const desk = matchMedia('(min-width:1100px)');
+  const IDLE = 30000, HOLD = 11000, MOVE = 620, LINK = 460;
+  const ORDER = ['oggi', 'flotta', 'paesi'], SRC = { oggi:'hpOggi', flotta:'hpFleet', paesi:'hpPaesi' }, TITLE = { oggi:'Oggi', flotta:'Flotta', paesi:'Paesi' };
+  const S = { last:Date.now(), alertAt:0, tour:false, i:0, kind:null, holdT:0, steps:[], hover:false, left:0, t0:0 };
+  let card, body, link, path, dot;
+  const on = () => store.get('hudSpot', true) !== false;
+  const later = (fn, ms) => { const t = setTimeout(fn, reduce ? 0 : ms); S.steps.push(t); return t; };
+  function quiet(){
+    const b = document.body.classList, a = document.activeElement;
+    return on() && desk.matches && D.view === 'hud' && !!D.data && document.visibilityState === 'visible' && b.contains('s-idle') && !QM.on()
+      && $('#fx').hidden && !FOC.on && !(a && a.id === 'input' && a.value.trim()) && Date.now() - S.alertAt > 60000;   // campo selezionato ma vuoto = non sta scrivendo
   }
-  m.textContent = `+${n} ${label(n)}`; m.title = 'Apri l\'elenco completo';
-  if (!n) m.remove();
-}
-function fitTabs(){
-  fitList('wl', n => n === 1 ? 'altra cosa da guardare' : 'altre cose da guardare', 'guardare');
-  fitList('tm', n => n === 1 ? 'altro agente' : 'altri agenti', 'squadra');
-}
-function fitFade(){   // HUD-NOSCROLL-v1
-  for (const id of ['cl', 'fd']){ const e = $('#' + id); if (e) e.classList.toggle('over', e.scrollHeight > e.clientHeight + 2); }
-  fitTabs();
-}
+  function build(){
+    card = mk('div', 'sp-card'); card.id = 'spCard'; card.hidden = true; card.setAttribute('role', 'region'); card.setAttribute('aria-live', 'polite');
+    card.innerHTML = `<div class="sp-top"><span class="sp-k"></span><span class="sp-steps" aria-hidden="true">${ORDER.map(() => '<i></i>').join('')}</span>
+      <button type="button" class="sp-x" title="Ferma il giro dei dettagli" aria-label="Ferma il giro dei dettagli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="sp-body"></div><div class="sp-prog" aria-hidden="true"><i></i></div>`;
+    body = card.querySelector('.sp-body');
+    link = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); link.id = 'spLink'; link.setAttribute('class', 'sp-link'); link.setAttribute('aria-hidden', 'true');
+    link.innerHTML = '<path class="sp-p"/><circle class="sp-d" r="3.5"/>'; path = link.querySelector('path'); dot = link.querySelector('circle');
+    document.body.append(link, card);
+    card.querySelector('.sp-x').onclick = () => { stop(); S.last = Date.now() + 5 * 60000; };   // chiuso a mano: riparte fra 5 minuti
+    card.addEventListener('pointerenter', () => { S.hover = true; card.classList.add('held'); });
+    card.addEventListener('pointerleave', () => { S.hover = false; card.classList.remove('held'); });
+  }
+  const center = r => [r.left + r.width / 2, r.top + r.height / 2];
+  function wire(fromPt, toPt, grow){   // filo curvo dal punto a al punto b; grow = si allunga da a
+    const [x1, y1] = fromPt, [x2, y2] = toPt, mx = (x1 + x2) / 2;
+    path.setAttribute('d', `M${x1.toFixed(1)},${y1.toFixed(1)} C${mx.toFixed(1)},${y1.toFixed(1)} ${mx.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`);
+    const L = path.getTotalLength(); path.style.strokeDasharray = L; dot.setAttribute('cx', x2); dot.setAttribute('cy', y2);
+    if (grow && !reduce){ path.style.transition = 'none'; path.style.strokeDashoffset = L; void path.getBoundingClientRect(); path.style.transition = `stroke-dashoffset ${LINK}ms cubic-bezier(.16,1,.3,1)`; }
+    path.style.strokeDashoffset = 0; link.classList.add('on');
+  }
+  function unwire(){ const L = path.getTotalLength ? path.getTotalLength() : 0; path.style.transition = reduce ? 'none' : `stroke-dashoffset ${LINK * .7}ms ease-in`; path.style.strokeDashoffset = L; link.classList.remove('on'); }
+  function edgeTo(rect, pt){   // punto sul bordo di un rettangolo (o cerchio) nella direzione di pt
+    const [cx, cy] = center(rect), vx = pt[0] - cx, vy = pt[1] - cy, hw = rect.width / 2, hh = rect.height / 2;
+    const k = Math.min(Math.abs(hw / (vx || 1e-6)), Math.abs(hh / (vy || 1e-6))); return [cx + vx * k, cy + vy * k];
+  }
+  function show(kind){
+    const src = $('#' + SRC[kind]), d = D.data;
+    if (!src || !d || !src.offsetParent){ next(); return; }
+    S.kind = kind; body.innerHTML = ''; const el = SPOTV[kind](d); if (!el){ next(); return; }
+    body.appendChild(el); card.querySelector('.sp-k').textContent = TITLE[kind];
+    card.querySelectorAll('.sp-steps i').forEach((x, i) => x.classList.toggle('on', i === S.i));
+    const rx = $('#rx').getBoundingClientRect(), sr = src.getBoundingClientRect(), hc = $('#hudC').getBoundingClientRect();
+    const rcirc = { left:rx.left + rx.width * .04, top:rx.top + rx.height * .04, width:rx.width * .92, height:rx.height * .92 };
+    const anchor = [sr.right + 3, sr.top + Math.min(sr.height / 2, 60)];
+    src.classList.add('spot-src');
+    // 1) il filo esce dal bordo del reattore verso il pannello
+    const e0 = (() => { const [cx, cy] = center(rx), vx = anchor[0] - cx, vy = anchor[1] - cy, l = Math.hypot(vx, vy) || 1, R = rx.width / 2 * .93; return [cx + vx / l * R, cy + vy / l * R]; })();
+    wire(e0, anchor, true);
+    // 2) la scheda esce dal pannello e arriva al centro, sopra il reattore
+    later(() => {
+      const barH = parseFloat(getComputedStyle(document.body).getPropertyValue('--barH')) || 120;
+      const W = Math.round(Math.min(Math.max(rx.width * 1.08, 480), hc.width - 24, 680));
+      card.style.width = W + 'px'; card.hidden = false; card.classList.remove('in', 'out');
+      const H = Math.min(card.offsetHeight, innerHeight - barH - 70);
+      const [cx, cy] = center(rcirc), top = Math.max(hc.top + 6, Math.min(cy - H / 2, innerHeight - barH - H - 12));
+      card.style.left = Math.round(cx - W / 2) + 'px'; card.style.top = Math.round(top) + 'px'; card.style.maxHeight = Math.round(innerHeight - barH - 70) + 'px';
+      const T = card.getBoundingClientRect();
+      if (!reduce){ card.style.transition = 'none'; card.style.transformOrigin = '0 0';
+        card.style.transform = `translate(${sr.left - T.left}px,${sr.top - T.top}px) scale(${sr.width / T.width},${Math.min(1, sr.height / T.height)})`; card.style.opacity = '.25';
+        void card.offsetWidth; card.style.transition = `transform ${MOVE}ms cubic-bezier(.16,1,.3,1),opacity ${MOVE * .6}ms ease-out`; }
+      card.style.transform = 'none'; card.style.opacity = '1'; card.classList.add('in');
+      document.body.classList.add('spot-on');
+      later(() => { wire(anchor, edgeTo(card.getBoundingClientRect(), anchor), false); card.classList.add('run'); }, MOVE);
+      hold();
+    }, LINK);
+  }
+  function hold(){   // resta HOLD ms, fermo finché ci passi sopra
+    clearTimeout(S.holdT); S.left = HOLD; S.t0 = Date.now();
+    const bar = card.querySelector('.sp-prog i'); bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; void bar.offsetWidth;
+    const tickH = () => {
+      if (!S.tour) return;
+      if (S.hover){ S.t0 = Date.now(); S.holdT = setTimeout(tickH, 300); return; }
+      S.left -= Date.now() - S.t0; S.t0 = Date.now();
+      bar.style.transition = 'transform .3s linear'; bar.style.transform = `scaleX(${Math.min(1, 1 - S.left / HOLD)})`;
+      if (S.left <= 0){ S.i++; if (S.i < ORDER.length) close(() => show(ORDER[S.i])); else { S.tour = false; close(() => { S.last = Date.now(); }); } return; }
+      S.holdT = setTimeout(tickH, 300);
+    };
+    S.holdT = setTimeout(tickH, MOVE);
+  }
+  function next(){ S.i++; if (S.tour && S.i < ORDER.length) show(ORDER[S.i]); else { S.tour = false; S.last = Date.now(); } }
+  function close(cb){   // la scheda torna nel suo pannello, il filo si ritira
+    clearTimeout(S.holdT); const src = S.kind && $('#' + SRC[S.kind]);
+    if (card.hidden){ unwire(); if (src) src.classList.remove('spot-src'); cb && cb(); return; }
+    unwire(); card.classList.remove('run');
+    if (src && !reduce){ const sr = src.getBoundingClientRect(), T = card.getBoundingClientRect();
+      card.style.transition = `transform ${MOVE * .8}ms cubic-bezier(.7,0,.84,0),opacity ${MOVE * .8}ms ease-in`;
+      card.style.transform = `translate(${sr.left - T.left}px,${sr.top - T.top}px) scale(${sr.width / T.width},${Math.min(1, sr.height / T.height)})`; card.style.opacity = '0'; }
+    document.body.classList.remove('spot-on');
+    later(() => { card.hidden = true; card.style.transform = ''; if (src) src.classList.remove('spot-src'); S.kind = null; cb && cb(); }, MOVE * .8);
+  }
+  function start(){ if (S.tour) return; S.tour = true; S.i = 0; show(ORDER[0]); }
+  function stop(){ if (!S.tour && card.hidden) return; S.tour = false; S.steps.forEach(clearTimeout); S.steps = []; close(); }
+  function activity(){ S.last = Date.now(); if (S.tour || !card.hidden) stop(); }
+  function alert(){ S.alertAt = Date.now(); if (S.tour) stop(); }
+  function init(){
+    build();
+    addEventListener('keydown', e => { if (e.key === 'Escape' && S.tour){ stop(); S.last = Date.now(); } else activity(); }, true);
+    addEventListener('pointerdown', e => { if (!card.contains(e.target)) activity(); }, true);
+    addEventListener('wheel', e => { if (!card.contains(e.target)) activity(); }, { passive:true, capture:true });
+    addEventListener('resize', () => { if (S.tour) stop(); });
+    setInterval(() => {
+      if (S.tour){ if (!desk.matches || D.view !== 'hud' || QM.on() || !$('#fx').hidden || document.visibilityState !== 'visible') stop(); return; }
+      if (Date.now() - S.last >= IDLE && quiet()) start();
+    }, 1000);
+  }
+  return { init, start, stop, activity, alert, on:() => S.tour };
+})();
+const SPOTV = {
+  oggi(d){
+    const o = d.oggi || {}, hr = d.ore, det = d.oggi_det || {}, h = mk('div', 'sp-oggi');
+    let vs = ''; if (hr){ const ie = hr.ieri.slice(0, hr.ora + 1).reduce((a, b) => a + b, 0); if (ie) vs = `${o.sms >= ie ? '+' : ''}${Math.round((o.sms - ie) * 100 / ie)}% su ieri a quest'ora`; }
+    const costo = o.ricavo != null && o.margine != null ? o.ricavo - o.margine : null;
+    const k = mk('div', 'sp-kpi');
+    [['SMS', kf(o.sms), vs], ['Consegnati', o.pct != null ? nf(o.pct, 1) + '%' : '—', o.consegnati != null ? `${kf(o.consegnati)} SMS` : ''], ['Falliti', nf(o.falliti), ''],
+     ['Ricavo', o.ricavo != null ? eur(o.ricavo) : '—', ''], ['Costo', costo != null ? eur(costo) : '—', ''], ['Margine', o.margine != null ? eur(o.margine) : '—', o.ricavo ? `${nf(o.margine * 100 / o.ricavo, 1)}% del ricavo` : '']]
+      .forEach(([l, v, sub], i) => { const c = mk('div', l === 'Margine' ? (o.margine >= 0 ? 'pos' : 'neg') : ''); c.style.setProperty('--i', i); c.append(mk('span', '', l)); const b = mk('b'); roll(b, v); c.appendChild(b); if (sub) c.appendChild(mk('small', '', sub)); k.appendChild(c); });
+    h.appendChild(k);
+    if (hr){ const box = mk('div', 'fx-hrs sp-hrs'), mx = Math.max(1, ...hr.oggi, ...hr.ieri);
+      for (let i = 0; i < 24; i++){ const b = mk('i', i === hr.ora ? 'now' : i > hr.ora ? 'fut' : ''), y = mk('span', 'y'), t = mk('span', 't'); b.append(y, t); b.style.setProperty('--i', i);
+        b.title = `${String(i).padStart(2, '0')}:00 · oggi ${nf(hr.oggi[i])} · ieri ${nf(hr.ieri[i])}`;
+        requestAnimationFrame(() => requestAnimationFrame(() => { y.style.height = (hr.ieri[i] / mx * 100) + '%'; t.style.height = (hr.oggi[i] / mx * 100) + '%'; })); box.appendChild(b); }
+      h.appendChild(box); h.appendChild(mk('div', 'fx-axis', '00 · 06 · 12 · 18 · 24 UTC — chiaro oggi, scuro ieri')); }
+    const short = innerHeight < 820, tb = (title, rows, key, ask) => {
+      const t = mk('div', 'sp-t'); t.appendChild(mk('h4', '', title));
+      const g = mk('div', 'sp-tg'); g.append(mk('span', 'th', ''), mk('span', 'th r', 'SMS'), mk('span', 'th r', 'consegna'), mk('span', 'th r', 'margine'));
+      (rows || []).slice(0, short ? 4 : 6).forEach(r => {
+        const nm = key === 'iso' ? (r.iso === 'altri' ? `altri ${r.n}` : `${regionName(r.iso === 'UK' ? 'GB' : r.iso) || r.iso}`) : (r.cliente === 'altri' ? `altri ${r.n}` : r.cliente);
+        const n = mk('span', 'nm', nm); n.title = `${nm} · ricavo ${eur(r.ricavo)} · costo ${eur(r.costo)} · margine ${eur(r.margine)}`;
+        const pc = mk('span', 'r' + (r.pct != null && r.pct < 70 ? ' low' : ''), r.pct != null ? nf(r.pct, 1) + '%' : '—');
+        const mg = mk('span', 'r ' + (r.margine >= 0 ? 'pos' : 'neg'), eur(r.margine));
+        g.append(n, mk('span', 'r', kf(r.sms)), pc, mg);
+        if (r[key] !== 'altri') [n].forEach(x => { x.classList.add('ask'); x.onclick = () => handleUser(ask(r), [], { quick:false }); });
+      });
+      if (!(rows || []).length) g.appendChild(mk('span', 'empty', 'nessun SMS oggi'));
+      t.appendChild(g); return t; };
+    if (det.clienti || det.paesi){ const two = mk('div', 'sp-two');
+      two.append(tb('Per cliente', det.clienti, 'cliente', r => `Com'è andato oggi ${r.cliente}?`), tb('Per paese', det.paesi, 'iso', r => `Com'è andato oggi il traffico verso ${r.iso}?`));
+      h.appendChild(two); }
+    return h;
+  },
+  flotta(d){
+    const t = d.telefoni || {}, h = mk('div', 'sp-flotta'), top = mk('div', 'sp-fltop');
+    const don = $('#flDon').cloneNode(true); don.removeAttribute('id'); don.classList.add('big');
+    const st = $('#flSt').cloneNode(true); st.removeAttribute('id');
+    const tel = mk('div', 'sp-tel'); tel.append(mk('span', '', 'Telefoni online'), (() => { const b = mk('b'); roll(b, t.online != null ? nf(t.online) : '—'); return b; })(), mk('small', '', t.offline ? `${nf(t.offline)} spenti da poco` : 'nessuno spento'));
+    const side = mk('div', 'sp-flside'); side.append(tel, st); top.append(don, side); h.appendChild(top);
+    h.appendChild(mk('h4', '', 'Per operatore · un pallino per SIM'));
+    h.appendChild(fleetOps(d, innerHeight < 820 ? 6 : 9));
+    return h;
+  },
+  paesi(d){
+    const r = d.rete || {}, ps = (r.paesi || []).slice(0, innerHeight < 820 ? 5 : 8), h = mk('div', 'sp-paesi');
+    const wait = (r.paesi || []).reduce((a, p) => a + (p.coda || 0), 0);
+    const k = mk('div', 'sp-kpi three');
+    [['In attesa', kf(wait), `${(r.paesi || []).filter(p => p.coda).length} paesi`], ['Capacità', r.cap_min ? nf(r.cap_min) + '/min' : '—', r.cap_giorno ? `~${kf(r.cap_giorno)} al giorno` : ''], ['SIM pronte', nf(r.sim_pronte), r.sim_tot ? `su ${nf(r.sim_tot)}` : '']]
+      .forEach(([l, v, sub], i) => { const c = mk('div'); c.style.setProperty('--i', i); c.append(mk('span', '', l)); const b = mk('b'); roll(b, v); c.appendChild(b); if (sub) c.appendChild(mk('small', '', sub)); k.appendChild(c); });
+    h.appendChild(k);
+    if (!ps.length){ h.appendChild(mk('p', 'hempty', 'Nessun paese con traffico o coda.')); return h; }
+    h.appendChild(paesiRows(ps)); return h;
+  },
+};
 function render(d){
   D.data = d;
   try{ renderCorners(d); }catch(e){ console.warn('hud corners', e); }
@@ -824,6 +966,7 @@ function hook(){
   const _addMsg = addMsg;
   addMsg = function(kind, text){
     if (kind === 'user') try{ RP.stick(); }catch(e){}
+    try{ SPOT.activity(); }catch(e){}   // HUD-SPOT-v1: un messaggio ferma il giro dei dettagli
     const el = _addMsg.apply(this, arguments);
     try{
       if (kind === 'user'){ capQ(text); focusQuestion(text); }
@@ -837,7 +980,7 @@ function hook(){
     _setState.apply(this, arguments);
     try{ document.body.classList.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); if (FOC.on) document.body.classList.add('touring');
       if (QM.on()) document.body.classList.add('qmode'); if (FX.kind) document.body.classList.add('fx-open');
-      capThinking(s === 'thinking'); RX.run(); }catch(e){}
+      capThinking(s === 'thinking'); RX.run(); if (s !== 'idle') SPOT.activity(); }catch(e){}
   };
   const _gw = gwAction;
   gwAction = async function(name){
@@ -997,6 +1140,10 @@ function focusSetting(){   // interruttore nelle impostazioni, accanto alla plan
   lq.append(iq, ' Da PC, con la coda su più paesi la plancia mette in primo piano i paesi in coda');
   iq.onchange = () => { store.set('hudQueue', iq.checked); if (!iq.checked) QM.leave(); else if (D.data) QM.update(D.data); };
   lab.after(lq);
+  const ls = mk('label', 'check'), is_ = mk('input'); is_.type = 'checkbox'; is_.id = 'sHudSpot'; is_.checked = store.get('hudSpot', true) !== false;   // HUD-SPOT-v1
+  ls.append(is_, ' Da PC, quando non succede niente, la plancia porta al centro a turno oggi, flotta e paesi');
+  is_.onchange = () => { store.set('hudSpot', is_.checked); if (!is_.checked) SPOT.stop(); };
+  lq.after(ls);
 }
 
 /* ---------- EVELYN-FX-v1: primo piano su quello che si chiede ----------
@@ -1440,9 +1587,9 @@ const QM = (() => {
 
 let unlockedFocus = false;
 function start(){
-  build(); RX.init(); hook(); buildFx(); QM.init(); RP.init();
+  build(); RX.init(); hook(); buildFx(); QM.init(); RP.init(); SPOT.init();
   // HUD-NOSCROLL-v2: da PC la barra di scrittura sta sotto la colonna centrale e le colonne laterali arrivano fino in fondo
-  const bar = document.querySelector('.bar');
+  const bar = document.querySelector('footer.bar');
   const syncBar = () => { const st = document.body.style;
     if (innerWidth < 1100 || D.view !== 'hud'){ ['--cx', '--cw', '--barH'].forEach(k => st.removeProperty(k)); return; }
     const c = $('#hudC').getBoundingClientRect(); if (!c.width) return;
@@ -1464,7 +1611,7 @@ function start(){
     document.addEventListener('pointerup', () => { DeviceOrientationEvent.requestPermission().then(r => store.set('gyroAsk', r)).catch(() => {}); }, { once:true });
   $('#rxfx').addEventListener('pointerdown', () => { if (FOC.on) clearFocus(); }, { passive:true });   // un tocco sul reattore: vista intera
   focusSetting();
-  window.HUD = { tick, setView, render, D, RX, QM, RP, focusQuestion, focusAnswer, clearFocus, openFx, closeFx };
+  window.HUD = { tick, setView, render, D, RX, QM, RP, SPOT, focusQuestion, focusAnswer, clearFocus, openFx, closeFx };
 }
 start();
 })();
