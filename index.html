@@ -12,15 +12,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hud.css?v=10">
+<link rel="stylesheet" href="hud.css?v=11">
 <style>
 /* UI-v2: vetro scuro, aurora, capsule. Colore d'accento in --cyan (lo imposta applyAccent) */
 :root{
   --bg0:#05080d; --bg1:#0a1119; --ink:#0b1522; --panel:#0f1822; --panel2:#121d29; --solid:#0f1d2e;
   --line:rgba(150,190,230,.13); --line2:rgba(150,190,230,.22); --text:#eaf2f9; --dim:#8fa4b8; --faint:#5f7489;
   --cyan:#6fd3ff; --amber:#f2b35b; --mint:#8ef0c1; --blue:#6b8cff; --danger:#ff7a85;
-  --display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
-  --body:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --display:"Twemoji Country Flags","Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --body:"Twemoji Country Flags","IBM Plex Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
   --c:var(--cyan); --r:18px; --blur:saturate(150%) blur(16px);
   --acc-soft:color-mix(in srgb, var(--cyan) 16%, transparent);
   --acc-line:color-mix(in srgb, var(--cyan) 45%, transparent);
@@ -2888,6 +2888,6 @@ if (transcript.length){ transcript.forEach(e => addMsg(e.k, e.t)); addMsg('tool'
 if (settings.ghToken) setTimeout(syncNow, 800);
 delete settings.pin; afterUnlock();   // PIN rimosso: si apre sempre direttamente
 </script>
-<script src="hud.js?v=10"></script>   <!-- EVELYN-HUD-v1: plancia alla Jarvis -->
+<script src="hud.js?v=11"></script>   <!-- EVELYN-HUD-v1: plancia alla Jarvis -->
 </body>
 </html>

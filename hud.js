@@ -26,6 +26,7 @@ function build(){
       <button type="button" class="qm-x" id="qmX" title="Torna alla vista intera (la coda resta qui sotto, la modalità torna da sola se la coda cresce)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="3 2.2"/></svg>Vista intera</button></div>
     <div class="qm" id="qm" hidden><canvas id="qmfx" aria-hidden="true"></canvas></div>
+    <div class="sqrow" id="hpTeam" aria-label="Squadra"><div class="sqd" id="tm" role="list"></div><div class="sq-say" id="sqSay" hidden></div></div>
     <div class="rx" id="rx" aria-label="Plancia del gateway">
       <div class="rx-clip"><div class="rx-stage" id="rxStage"><canvas id="rxfx" aria-hidden="true"></canvas><div class="rx-core" id="rxCore"></div></div></div>
       <div class="rx-call" id="rxCall" hidden><i class="rx-lead"></i><div class="rx-cc"><span class="k"></span><b></b><p></p></div></div>
@@ -58,10 +59,7 @@ function build(){
       <div class="svc" id="svc"></div><div class="evy" id="evy"></div></section>
     <section class="hp" id="hpFeed"><i class="scan"></i><h3><i class="livedot"></i>Attività<small>ultime 6 ore</small></h3><ul class="fd" id="fd"></ul></section>`;
   const R = mk('div', 'hudside'); R.id = 'hudR';
-  R.innerHTML = `<section class="hp sq" id="hpTeam"><i class="scan"></i><h3>Squadra<small id="teamSub"></small></h3>
-      <div class="sqd" id="tm" role="list"></div><div class="sq-say" id="sqSay" hidden></div></section>
-    <section class="hp wt" id="hpWatch"><i class="scan"></i><h3>Da guardare<small id="watchSub"></small></h3><ul class="wl" id="wl"></ul></section>
-    <section class="hp rp" id="hpRp"><i class="scan"></i><h3>Chat<small id="chatSub">con Evelyn</small></h3>
+  R.innerHTML = `<section class="hp rp" id="hpRp"><i class="scan"></i><h3>Chat<small id="chatSub">con Evelyn</small></h3>
       <div class="rp-b" id="rpChat"><button type="button" class="rp-new" id="rpNew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Nuovi messaggi</button></div></section>`;
   main.insertBefore(c, main.firstChild); main.appendChild(L); main.appendChild(R);
   [...document.querySelectorAll('.hp')].forEach((p, i) => { p.style.setProperty('--i', i); p.appendChild(mk('i', 'edge')); });
@@ -70,6 +68,19 @@ function build(){
     <svg class="i-hud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="3 2.2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>`;
   btn.onclick = () => setView(D.view === 'hud' ? 'chat' : 'hud');
   const top = document.querySelector('.top'); top.insertBefore(btn, $('#btnData'));
+  // HUD-BELL-v1 (09/12, «il da guardare deve diventare un'icona in alto a destra tipo notifica, così la chat diventa più grande»)
+  const bell = mk('button', 'icon wbell'); bell.id = 'btnWatch'; bell.type = 'button'; bell.title = 'Da guardare'; bell.setAttribute('aria-label', 'Da guardare'); bell.setAttribute('aria-expanded', 'false');
+  bell.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="watchSub"></b>`;
+  top.insertBefore(bell, btn);
+  const pop = mk('div', 'wpop'); pop.id = 'watchPop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Da guardare');
+  pop.innerHTML = `<div class="wpop-h">Da guardare<small id="watchN"></small></div><ul class="wl" id="wl"></ul>`;
+  document.body.appendChild(pop);
+  const popShow = v => { pop.hidden = !v; bell.setAttribute('aria-expanded', String(v)); bell.classList.toggle('on', v);
+    if (v){ bell.classList.remove('ring'); const r = bell.getBoundingClientRect(), pr = pop.getBoundingClientRect(); pop.style.setProperty('--bx', Math.max(8, Math.round(pr.right - (r.left + r.width / 2) - 6)) + 'px'); } };
+  bell.onclick = e => { e.stopPropagation(); popShow(pop.hidden); };
+  document.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !bell.contains(e.target)) popShow(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden){ popShow(false); bell.focus(); } });
+  D.popShow = popShow;
   $('#cap').onclick = () => setView('chat');
   $('#verdict').onclick = () => { openFx('guardare'); handleUser("Com'è la situazione?", [], { quick:true }); };
 }
@@ -465,24 +476,27 @@ function renderOggi(d){
     });
   }
 }
-/* HUD-SPOT-v1 (09/12, «il da guardare va ripensato: la chat la voglio sempre aperta a destra»): al massimo tre righe di una riga
-   sola (testo intero nel suggerimento), «+N» apre l'elenco completo in primo piano */
+/* HUD-BELL-v1 (09/12): «da guardare» è la campanella in alto a destra — il numero (rosso se c'è un urgente, ambra altrimenti) e,
+   toccandola, l'elenco sotto (al massimo 8 righe; «+N» apre il primo piano). Un urgente nuovo fa suonare la campanella. */
 function renderWatch(d){
-  const ul = $('#wl'), g = d.guardare || [], key = JSON.stringify(g.map(x => x.id));
-  const ws = $('#watchSub'); ws.textContent = g.length ? `${g.length}` : ''; ws.className = g.some(x => x.prio === 0) ? 'urg' : g.length ? 'att' : '';
+  const ul = $('#wl'), g = d.guardare || [], key = JSON.stringify(g.map(x => x.id)), urg = g.some(x => x.prio === 0);
+  const ws = $('#watchSub'); ws.textContent = g.length ? (g.length > 99 ? '99+' : `${g.length}`) : ''; ws.className = urg ? 'urg' : g.length ? 'att' : '';
+  const bell = $('#btnWatch'); if (bell){ bell.title = g.length ? `${g.length} ${g.length === 1 ? 'cosa' : 'cose'} da guardare${urg ? ' (urgente)' : ''}` : 'Niente da guardare'; bell.setAttribute('aria-label', bell.title); }
+  $('#watchN').textContent = g.length ? `${g.length}` : '';
   if (ul.dataset.k === key) return; ul.dataset.k = key; ul.innerHTML = '';
   if (!g.length){ const li = mk('li', 'none'); li.textContent = '✓ Niente da guardare adesso'; ul.appendChild(li); return; }
   D.seenUrg = D.seenUrg || new Set();
-  const MAX = innerWidth >= 1100 ? 3 : 99;
+  const MAX = 8;
+  let ring = false;
   for (const v of g.slice(0, g.length > MAX ? MAX - 1 : MAX)){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.title = v.testo;
-    li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false });
-    if (D.data && v.prio === 0 && !D.seenUrg.has(v.id) && D.seenUrg.size){ li.classList.add('fresh'); SPOT.alert(); }
+    li.onclick = () => { D.popShow && D.popShow(false); handleUser(`Spiegami: ${v.testo}`, [], { quick:false }); };
+    if (D.data && v.prio === 0 && !D.seenUrg.has(v.id) && D.seenUrg.size){ li.classList.add('fresh'); ring = true; }
     ul.appendChild(li); }
   if (g.length > MAX){ const n = g.length - (MAX - 1), m = mk('li', 'more'); m.tabIndex = 0; m.setAttribute('role', 'button');
-    m.textContent = `+${n} ${n === 1 ? 'altra' : 'altre'} · vedi tutto`; m.onclick = () => openFx('guardare');
-    m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFx('guardare'); } }; ul.appendChild(m); }
+    m.textContent = `+${n} ${n === 1 ? 'altra' : 'altre'} · vedi tutto`; const go = () => { D.popShow && D.popShow(false); openFx('guardare'); };
+    m.onclick = go; m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }; ul.appendChild(m); }
+  if (ring){ SPOT.alert(); if (bell && !reduce){ bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring'); } }
   g.filter(v => v.prio === 0).forEach(v => D.seenUrg.add(v.id)); D.seenUrg.add('_');
-  flash('hpWatch');
 }
 /* Paesi da PC: tre numeri — in attesa, capacità al minuto, SIM pronte; l'elenco dei paesi è nel dettaglio (giro dei dettagli) */
 function renderPaesi(d){
@@ -536,7 +550,7 @@ function renderTeam(d){
     if (isNew){ nuovi++; if (!fresh || a.ts > fresh.ts) fresh = a; }
   });
   have.forEach((e, id) => { if (!sq.some(a => a.id === id)) e.remove(); });
-  const ts = $('#teamSub'); ts.textContent = nuovi ? `${nuovi} ${nuovi === 1 ? 'novità' : 'novità'}` : lav ? `${lav} al lavoro` : `${sq.length} agenti`; ts.className = nuovi ? 'new' : '';
+  const ts = $('#teamSub'); if (ts){ ts.textContent = nuovi ? `${nuovi} ${nuovi === 1 ? 'novità' : 'novità'}` : lav ? `${lav} al lavoro` : `${sq.length} agenti`; ts.className = nuovi ? 'new' : ''; }
   if (fresh && SQ.said !== fresh.id + ':' + fresh.ts){ SQ.said = fresh.id + ':' + fresh.ts; say(fresh.id); }
 }
 function say(id, hover){   // il pallino «si apre»: sotto la fila cosa dice l'agente, poi si richiude
@@ -663,7 +677,7 @@ function fleetOps(d, MAXR = 10){   // righe per operatore con un pallino per SIM
    per rileggere, un messaggio nuovo non ti riporta giù: compare «Nuovi messaggi». ---------- */
 const RP = (() => {
   const desk = matchMedia('(min-width:1100px)');
-  const S = { home:null, away:false };
+  const S = { home:null, barHome:null, away:false };
   const inPanel = () => { const l = $('#log'); return !!(l && l.parentElement && l.parentElement.id === 'rpChat'); };
   function place(){
     const log = $('#log'), box = $('#rpChat'); if (!log || !box) return;
@@ -671,6 +685,11 @@ const RP = (() => {
     const want = desk.matches && D.view === 'hud';
     if (want && log.parentElement !== box){ box.insertBefore(log, box.firstChild); log.scrollTop = log.scrollHeight; }
     else if (!want && log.parentElement === box){ S.home.parent.insertBefore(log, S.home.next && S.home.next.parentElement === S.home.parent ? S.home.next : null); }
+    // HUD-BELL-v1: da PC la barra di scrittura (domande rapide, campo, microfono, invio) sta sotto la chat, nella colonna destra
+    const bar = document.querySelector('footer.bar'), panel = $('#hpRp');
+    if (bar && panel){ if (!S.barHome) S.barHome = { parent:bar.parentElement, next:bar.nextSibling };
+      if (want && bar.parentElement !== panel) panel.appendChild(bar);
+      else if (!want && bar.parentElement === panel) S.barHome.parent.insertBefore(bar, S.barHome.next && S.barHome.next.parentElement === S.barHome.parent ? S.barHome.next : null); }
   }
   function hold(){ if (!inPanel() || !S.away) return false; const n = $('#rpNew'); if (n) n.hidden = false; return true; }
   function stick(){ S.away = false; const n = $('#rpNew'); if (n) n.hidden = true; }
@@ -686,124 +705,154 @@ const RP = (() => {
 function fitFade(){   // HUD-NOSCROLL-v1: le liste che non ci stanno si sfumano in fondo
   for (const id of ['fd']){ const e = $('#' + id); if (e) e.classList.toggle('over', e.scrollHeight > e.clientHeight + 2); }
 }
-/* ---------- HUD-SPOT-v1 (09/12): il giro dei dettagli ----------
-   Richiesta dell'utente: «ogni 30 s, se non parla e non deve segnalare niente, dal reattore allunga un connettore e porta davanti il
-   dato di oggi, al centro ingrandito come un focus, con il dettaglio diviso meglio (da che cliente, che paese, costi, guadagni); dopo x
-   secondi un connettore chiude l'altro e mette davanti la flotta (operatori), poi i paesi».
-   Da PC: dopo 30 s senza conversazione, tasti né tocchi, con Evelyn a riposo, senza primo piano né modalità coda e senza un urgente
-   nuovo nell'ultimo minuto, parte il giro Oggi → Flotta → Paesi: un filo di luce esce dal bordo del reattore verso il pannello, la
-   scheda esce dal pannello e arriva al centro (il reattore si spegne dietro), resta 11 s (ferma se ci passi sopra), poi torna nel suo
-   pannello e il filo va al successivo. Qualsiasi tasto, tocco, messaggio o voce ferma il giro subito. Interruttore nelle impostazioni. */
+/* ---------- HUD-SPOT-v1 / HUD-SPOT-v2 (09/12): il giro dei dettagli ----------
+   Richieste dell'utente: «ogni 30 s, se non parla e non deve segnalare niente, dal reattore allunga un connettore e porta davanti il
+   dato di oggi al centro, ingrandito come un focus»; poi «deve essere più fluido, stare anche 30 secondi, fare qualche animazione
+   fighina mentre chiude e si concentra sui focus, non a ripetizione».
+   Da PC, con la plancia tranquilla (Evelyn a riposo, nessun tasto, tocco o messaggio da 30 s, niente primo piano né modalità coda,
+   nessun urgente nuovo nell'ultimo minuto) si apre UN dettaglio alla volta, a turno Oggi → Flotta → Paesi:
+   1) un impulso di luce corre dal bordo del reattore al pannello lasciando il filo, il pannello si accende e lo attraversa una scansione;
+   2) un contorno luminoso vola dal pannello al centro, il reattore si spegne piano dietro;
+   3) la scheda si apre dalla linea di mezzo (si allarga in altezza), i contenuti entrano in cascata, i numeri girano a rulli;
+   4) resta 30 s (ferma con il mouse sopra): ogni pochi secondi un impulso corre lungo il filo dal pannello alla scheda e una
+      riflessione attraversa la scheda;
+   5) si richiude sulla linea di mezzo, il contorno torna nel pannello, il filo si ritira verso il reattore, il reattore si riaccende.
+   Poi la plancia resta com'è per almeno 60 s prima del dettaglio successivo. Qualsiasi tasto, tocco, messaggio o voce chiude subito. */
 const SPOT = (() => {
   const desk = matchMedia('(min-width:1100px)');
-  const IDLE = 30000, HOLD = 11000, MOVE = 620, LINK = 460;
+  const IDLE = 30000, GAP = 60000, HOLD = 30000;
+  const T = { pulse:700, fly:720, open:560, close:460, back:620, unwire:520 };
   const ORDER = ['oggi', 'flotta', 'paesi'], SRC = { oggi:'hpOggi', flotta:'hpFleet', paesi:'hpPaesi' }, TITLE = { oggi:'Oggi', flotta:'Flotta', paesi:'Paesi' };
-  const S = { last:Date.now(), alertAt:0, tour:false, i:0, kind:null, holdT:0, steps:[], hover:false, left:0, t0:0 };
-  let card, body, link, path, dot;
+  const S = { last:Date.now(), wait:IDLE, alertAt:0, open:false, busy:false, i:0, kind:null, holdT:0, steps:[], hover:false, left:0, t0:0, raf:0, anchor:null };
+  let card, body, link, path, dot, spark, ghost;
   const on = () => store.get('hudSpot', true) !== false;
   const later = (fn, ms) => { const t = setTimeout(fn, reduce ? 0 : ms); S.steps.push(t); return t; };
+  const ease = t => 1 - Math.pow(1 - t, 3);
   function quiet(){
     const b = document.body.classList, a = document.activeElement;
     return on() && desk.matches && D.view === 'hud' && !!D.data && document.visibilityState === 'visible' && b.contains('s-idle') && !QM.on()
-      && $('#fx').hidden && !FOC.on && !(a && a.id === 'input' && a.value.trim()) && Date.now() - S.alertAt > 60000;   // campo selezionato ma vuoto = non sta scrivendo
+      && $('#fx').hidden && !FOC.on && !(a && a.id === 'input' && a.value.trim()) && Date.now() - S.alertAt > 60000
+      && (!$('#watchPop') || $('#watchPop').hidden);
   }
   function build(){
     card = mk('div', 'sp-card'); card.id = 'spCard'; card.hidden = true; card.setAttribute('role', 'region'); card.setAttribute('aria-live', 'polite');
-    card.innerHTML = `<div class="sp-top"><span class="sp-k"></span><span class="sp-steps" aria-hidden="true">${ORDER.map(() => '<i></i>').join('')}</span>
-      <button type="button" class="sp-x" title="Ferma il giro dei dettagli" aria-label="Ferma il giro dei dettagli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    card.innerHTML = `<i class="sp-sheen" aria-hidden="true"></i><div class="sp-top"><span class="sp-k"></span><span class="sp-steps" aria-hidden="true">${ORDER.map(() => '<i></i>').join('')}</span>
+      <button type="button" class="sp-x" title="Chiudi (riprende fra qualche minuto)" aria-label="Chiudi il dettaglio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="sp-body"></div><div class="sp-prog" aria-hidden="true"><i></i></div>`;
     body = card.querySelector('.sp-body');
+    ghost = mk('div', 'sp-ghost'); ghost.hidden = true;
     link = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); link.id = 'spLink'; link.setAttribute('class', 'sp-link'); link.setAttribute('aria-hidden', 'true');
-    link.innerHTML = '<path class="sp-p"/><circle class="sp-d" r="3.5"/>'; path = link.querySelector('path'); dot = link.querySelector('circle');
-    document.body.append(link, card);
-    card.querySelector('.sp-x').onclick = () => { stop(); S.last = Date.now() + 5 * 60000; };   // chiuso a mano: riparte fra 5 minuti
+    link.innerHTML = '<path class="sp-p"/><circle class="sp-d" r="3.5"/><circle class="sp-s" r="5"/>';
+    path = link.querySelector('.sp-p'); dot = link.querySelector('.sp-d'); spark = link.querySelector('.sp-s');
+    document.body.append(link, ghost, card);
+    card.querySelector('.sp-x').onclick = () => { close(); S.last = Date.now(); S.wait = 5 * 60000; };
     card.addEventListener('pointerenter', () => { S.hover = true; card.classList.add('held'); });
     card.addEventListener('pointerleave', () => { S.hover = false; card.classList.remove('held'); });
   }
   const center = r => [r.left + r.width / 2, r.top + r.height / 2];
-  function wire(fromPt, toPt, grow){   // filo curvo dal punto a al punto b; grow = si allunga da a
-    const [x1, y1] = fromPt, [x2, y2] = toPt, mx = (x1 + x2) / 2;
-    path.setAttribute('d', `M${x1.toFixed(1)},${y1.toFixed(1)} C${mx.toFixed(1)},${y1.toFixed(1)} ${mx.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`);
-    const L = path.getTotalLength(); path.style.strokeDasharray = L; dot.setAttribute('cx', x2); dot.setAttribute('cy', y2);
-    if (grow && !reduce){ path.style.transition = 'none'; path.style.strokeDashoffset = L; void path.getBoundingClientRect(); path.style.transition = `stroke-dashoffset ${LINK}ms cubic-bezier(.16,1,.3,1)`; }
+  function curve(a, b){ const mx = (a[0] + b[0]) / 2; return `M${a[0].toFixed(1)},${a[1].toFixed(1)} C${mx.toFixed(1)},${a[1].toFixed(1)} ${mx.toFixed(1)},${b[1].toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`; }
+  function travel(dur, from, to, done){   // impulso di luce che corre lungo il filo (from/to = frazioni della lunghezza)
+    cancelAnimationFrame(S.raf); const L = path.getTotalLength(), t0 = performance.now();
+    if (reduce){ done && done(); return; }
+    spark.style.opacity = 1;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = ease(k), p = path.getPointAtLength(L * (from + (to - from) * e));
+      spark.setAttribute('cx', p.x); spark.setAttribute('cy', p.y); spark.style.opacity = k < .85 ? 1 : (1 - k) / .15;
+      if (k < 1) S.raf = requestAnimationFrame(step); else { spark.style.opacity = 0; done && done(); } };
+    S.raf = requestAnimationFrame(step);
+  }
+  function drawWire(a, b, grow){
+    path.setAttribute('d', curve(a, b)); const L = path.getTotalLength(); path.style.strokeDasharray = L; dot.setAttribute('cx', b[0]); dot.setAttribute('cy', b[1]);
+    if (grow && !reduce){ path.style.transition = 'none'; path.style.strokeDashoffset = L; void path.getBoundingClientRect(); path.style.transition = `stroke-dashoffset ${T.pulse}ms cubic-bezier(.65,0,.35,1)`; }
     path.style.strokeDashoffset = 0; link.classList.add('on');
   }
-  function unwire(){ const L = path.getTotalLength ? path.getTotalLength() : 0; path.style.transition = reduce ? 'none' : `stroke-dashoffset ${LINK * .7}ms ease-in`; path.style.strokeDashoffset = L; link.classList.remove('on'); }
-  function edgeTo(rect, pt){   // punto sul bordo di un rettangolo (o cerchio) nella direzione di pt
+  function edgeTo(rect, pt){
     const [cx, cy] = center(rect), vx = pt[0] - cx, vy = pt[1] - cy, hw = rect.width / 2, hh = rect.height / 2;
     const k = Math.min(Math.abs(hw / (vx || 1e-6)), Math.abs(hh / (vy || 1e-6))); return [cx + vx * k, cy + vy * k];
   }
-  function show(kind){
+  function box(el, r){ el.style.left = r.left + 'px'; el.style.top = r.top + 'px'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; }
+  function open(kind){
     const src = $('#' + SRC[kind]), d = D.data;
-    if (!src || !d || !src.offsetParent){ next(); return; }
-    S.kind = kind; body.innerHTML = ''; const el = SPOTV[kind](d); if (!el){ next(); return; }
-    body.appendChild(el); card.querySelector('.sp-k').textContent = TITLE[kind];
-    card.querySelectorAll('.sp-steps i').forEach((x, i) => x.classList.toggle('on', i === S.i));
+    if (!src || !d || !src.offsetParent) return false;
+    const el = SPOTV[kind](d); if (!el) return false;
+    S.kind = kind; S.open = true; S.busy = true; body.innerHTML = ''; body.appendChild(el);
+    card.querySelector('.sp-k').textContent = TITLE[kind];
+    card.querySelectorAll('.sp-steps i').forEach((x, i) => x.classList.toggle('on', ORDER[i] === kind));
     const rx = $('#rx').getBoundingClientRect(), sr = src.getBoundingClientRect(), hc = $('#hudC').getBoundingClientRect();
-    const rcirc = { left:rx.left + rx.width * .04, top:rx.top + rx.height * .04, width:rx.width * .92, height:rx.height * .92 };
-    const anchor = [sr.right + 3, sr.top + Math.min(sr.height / 2, 60)];
-    src.classList.add('spot-src');
-    // 1) il filo esce dal bordo del reattore verso il pannello
-    const e0 = (() => { const [cx, cy] = center(rx), vx = anchor[0] - cx, vy = anchor[1] - cy, l = Math.hypot(vx, vy) || 1, R = rx.width / 2 * .93; return [cx + vx / l * R, cy + vy / l * R]; })();
-    wire(e0, anchor, true);
-    // 2) la scheda esce dal pannello e arriva al centro, sopra il reattore
+    const anchor = [sr.right + 3, sr.top + Math.min(sr.height / 2, 60)]; S.anchor = anchor;
+    const [rcx, rcy] = center(rx), vx = anchor[0] - rcx, vy = anchor[1] - rcy, l = Math.hypot(vx, vy) || 1, R = rx.width / 2 * .93, e0 = [rcx + vx / l * R, rcy + vy / l * R];
+    // 1) impulso dal reattore al pannello, il filo resta
+    drawWire(e0, anchor, true); travel(T.pulse, 0, 1, () => { src.classList.add('spot-src'); flash(SRC[kind]); });
+    // 2) il contorno vola dal pannello al centro
     later(() => {
-      const barH = parseFloat(getComputedStyle(document.body).getPropertyValue('--barH')) || 120;
-      const W = Math.round(Math.min(Math.max(rx.width * 1.08, 480), hc.width - 24, 680));
-      card.style.width = W + 'px'; card.hidden = false; card.classList.remove('in', 'out');
-      const H = Math.min(card.offsetHeight, innerHeight - barH - 70);
-      const [cx, cy] = center(rcirc), top = Math.max(hc.top + 6, Math.min(cy - H / 2, innerHeight - barH - H - 12));
-      card.style.left = Math.round(cx - W / 2) + 'px'; card.style.top = Math.round(top) + 'px'; card.style.maxHeight = Math.round(innerHeight - barH - 70) + 'px';
-      const T = card.getBoundingClientRect();
-      if (!reduce){ card.style.transition = 'none'; card.style.transformOrigin = '0 0';
-        card.style.transform = `translate(${sr.left - T.left}px,${sr.top - T.top}px) scale(${sr.width / T.width},${Math.min(1, sr.height / T.height)})`; card.style.opacity = '.25';
-        void card.offsetWidth; card.style.transition = `transform ${MOVE}ms cubic-bezier(.16,1,.3,1),opacity ${MOVE * .6}ms ease-out`; }
-      card.style.transform = 'none'; card.style.opacity = '1'; card.classList.add('in');
+      const W = Math.round(Math.min(Math.max(rx.width * 1.05, 500), hc.width - 24, 700));
+      card.style.width = W + 'px'; card.style.maxHeight = (innerHeight - 80) + 'px'; card.hidden = false; card.className = 'sp-card measuring';
+      const H = Math.min(card.offsetHeight, innerHeight - 80);
+      const top = Math.max(hc.top + 4, Math.min(rcy - H / 2, innerHeight - H - 16)), left = Math.round(rcx - W / 2);
+      card.style.left = left + 'px'; card.style.top = Math.round(top) + 'px'; card.className = 'sp-card shut';
+      const target = { left, top:Math.round(top), width:W, height:Math.round(H) };
       document.body.classList.add('spot-on');
-      later(() => { wire(anchor, edgeTo(card.getBoundingClientRect(), anchor), false); card.classList.add('run'); }, MOVE);
-      hold();
-    }, LINK);
+      ghost.hidden = false; ghost.className = 'sp-ghost'; ghost.style.transition = 'none'; box(ghost, sr); ghost.style.opacity = '.0'; void ghost.offsetWidth;
+      ghost.style.transition = reduce ? 'none' : `left ${T.fly}ms cubic-bezier(.65,0,.35,1),top ${T.fly}ms cubic-bezier(.65,0,.35,1),width ${T.fly}ms cubic-bezier(.65,0,.35,1),height ${T.fly}ms cubic-bezier(.65,0,.35,1),opacity ${T.fly * .4}ms`;
+      box(ghost, target); ghost.style.opacity = '1';
+      drawWire(anchor, edgeTo(target, anchor), false);
+      // 3) la scheda si apre dalla linea di mezzo, i contenuti entrano in cascata
+      later(() => {
+        card.className = 'sp-card opening'; void card.offsetWidth; card.className = 'sp-card in';
+        later(() => { ghost.className = 'sp-ghost fade'; card.classList.add('run'); S.busy = false; hold(); later(() => { ghost.hidden = true; }, 400); }, T.open);
+      }, T.fly);
+    }, T.pulse - 120);
+    return true;
   }
-  function hold(){   // resta HOLD ms, fermo finché ci passi sopra
-    clearTimeout(S.holdT); S.left = HOLD; S.t0 = Date.now();
+  function hold(){   // resta HOLD ms; ogni ~5 s un impulso dal pannello alla scheda e una riflessione sulla scheda
+    clearTimeout(S.holdT); S.left = HOLD; S.t0 = Date.now(); let beat = 0;
     const bar = card.querySelector('.sp-prog i'); bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; void bar.offsetWidth;
     const tickH = () => {
-      if (!S.tour) return;
-      if (S.hover){ S.t0 = Date.now(); S.holdT = setTimeout(tickH, 300); return; }
-      S.left -= Date.now() - S.t0; S.t0 = Date.now();
-      bar.style.transition = 'transform .3s linear'; bar.style.transform = `scaleX(${Math.min(1, 1 - S.left / HOLD)})`;
-      if (S.left <= 0){ S.i++; if (S.i < ORDER.length) close(() => show(ORDER[S.i])); else { S.tour = false; close(() => { S.last = Date.now(); }); } return; }
-      S.holdT = setTimeout(tickH, 300);
+      if (!S.open) return;
+      if (S.hover){ S.t0 = Date.now(); S.holdT = setTimeout(tickH, 250); return; }
+      const dt = Date.now() - S.t0; S.left -= dt; S.t0 = Date.now(); beat += dt;
+      bar.style.transition = 'transform .25s linear'; bar.style.transform = `scaleX(${Math.min(1, 1 - S.left / HOLD)})`;
+      if (beat >= 5200 && !reduce){ beat = 0; travel(1100, 0, 1); card.classList.remove('shine'); void card.offsetWidth; card.classList.add('shine'); }
+      if (S.left <= 0){ close(); return; }
+      S.holdT = setTimeout(tickH, 250);
     };
-    S.holdT = setTimeout(tickH, MOVE);
+    S.holdT = setTimeout(tickH, 250);
   }
-  function next(){ S.i++; if (S.tour && S.i < ORDER.length) show(ORDER[S.i]); else { S.tour = false; S.last = Date.now(); } }
-  function close(cb){   // la scheda torna nel suo pannello, il filo si ritira
-    clearTimeout(S.holdT); const src = S.kind && $('#' + SRC[S.kind]);
-    if (card.hidden){ unwire(); if (src) src.classList.remove('spot-src'); cb && cb(); return; }
-    unwire(); card.classList.remove('run');
-    if (src && !reduce){ const sr = src.getBoundingClientRect(), T = card.getBoundingClientRect();
-      card.style.transition = `transform ${MOVE * .8}ms cubic-bezier(.7,0,.84,0),opacity ${MOVE * .8}ms ease-in`;
-      card.style.transform = `translate(${sr.left - T.left}px,${sr.top - T.top}px) scale(${sr.width / T.width},${Math.min(1, sr.height / T.height)})`; card.style.opacity = '0'; }
-    document.body.classList.remove('spot-on');
-    later(() => { card.hidden = true; card.style.transform = ''; if (src) src.classList.remove('spot-src'); S.kind = null; cb && cb(); }, MOVE * .8);
+  function close(){   // si richiude sulla linea di mezzo, il contorno torna nel pannello, il filo si ritira
+    clearTimeout(S.holdT); S.steps.forEach(clearTimeout); S.steps = []; cancelAnimationFrame(S.raf); spark.style.opacity = 0;
+    if (!S.open) return;
+    S.open = false; S.busy = true; S.last = Date.now(); S.wait = GAP; S.i = (S.i + 1) % ORDER.length;
+    const kind = S.kind, src = kind && $('#' + SRC[kind]);
+    const finish = () => { link.classList.remove('on'); path.style.transition = 'none'; ghost.hidden = true; card.hidden = true; card.className = 'sp-card';
+      if (src) src.classList.remove('spot-src'); S.kind = null; S.busy = false; };
+    if (reduce || card.hidden){ document.body.classList.remove('spot-on'); finish(); return; }
+    const cr = card.getBoundingClientRect();
+    card.className = 'sp-card closing';
+    later(() => {
+      card.hidden = true;
+      ghost.hidden = false; ghost.className = 'sp-ghost'; ghost.style.transition = 'none'; box(ghost, { left:cr.left, top:cr.top + cr.height / 2 - 1, width:cr.width, height:2 }); ghost.style.opacity = '1'; void ghost.offsetWidth;
+      ghost.style.transition = `left ${T.back}ms cubic-bezier(.65,0,.35,1),top ${T.back}ms cubic-bezier(.65,0,.35,1),width ${T.back}ms cubic-bezier(.65,0,.35,1),height ${T.back}ms cubic-bezier(.65,0,.35,1),opacity ${T.back}ms ease-in`;
+      if (src){ const sr = src.getBoundingClientRect(); box(ghost, sr); } ghost.style.opacity = '0';
+      document.body.classList.remove('spot-on');
+      // il filo si ritira verso il reattore con l'impulso che torna indietro
+      later(() => { const L = path.getTotalLength(); travel(T.unwire, 1, 0); path.style.transition = `stroke-dashoffset ${T.unwire}ms cubic-bezier(.65,0,.35,1)`; path.style.strokeDashoffset = -L; }, T.back * .6);
+      later(finish, T.back * .6 + T.unwire + 40);
+    }, T.close);
   }
-  function start(){ if (S.tour) return; S.tour = true; S.i = 0; show(ORDER[0]); }
-  function stop(){ if (!S.tour && card.hidden) return; S.tour = false; S.steps.forEach(clearTimeout); S.steps = []; close(); }
-  function activity(){ S.last = Date.now(); if (S.tour || !card.hidden) stop(); }
-  function alert(){ S.alertAt = Date.now(); if (S.tour) stop(); }
+  function stop(){ if (S.open || S.busy) close(); }
+  function activity(){ S.last = Date.now(); S.wait = Math.max(S.wait, IDLE); if (S.open) close(); }
+  function alert(){ S.alertAt = Date.now(); if (S.open) close(); }
   function init(){
     build();
-    addEventListener('keydown', e => { if (e.key === 'Escape' && S.tour){ stop(); S.last = Date.now(); } else activity(); }, true);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && S.open){ close(); } else activity(); }, true);
     addEventListener('pointerdown', e => { if (!card.contains(e.target)) activity(); }, true);
     addEventListener('wheel', e => { if (!card.contains(e.target)) activity(); }, { passive:true, capture:true });
-    addEventListener('resize', () => { if (S.tour) stop(); });
+    addEventListener('resize', () => { if (S.open) close(); });
     setInterval(() => {
-      if (S.tour){ if (!desk.matches || D.view !== 'hud' || QM.on() || !$('#fx').hidden || document.visibilityState !== 'visible') stop(); return; }
-      if (Date.now() - S.last >= IDLE && quiet()) start();
+      if (S.open){ if (!desk.matches || D.view !== 'hud' || QM.on() || !$('#fx').hidden || document.visibilityState !== 'visible') close(); return; }
+      if (!S.busy && Date.now() - S.last >= S.wait && quiet()){ if (!open(ORDER[S.i])){ S.i = (S.i + 1) % ORDER.length; S.last = Date.now(); } }
     }, 1000);
   }
-  return { init, start, stop, activity, alert, on:() => S.tour };
+  return { init, stop, activity, alert, on:() => S.open, start:() => { if (!S.open && !S.busy) open(ORDER[S.i]); } };
 })();
 const SPOTV = {
   oggi(d){
@@ -955,7 +1004,6 @@ function setView(v){
   if (D.view !== 'hud' && orb.parentElement !== top) top.insertBefore(orb, top.firstChild);
   store.set('hudView', D.view); if (D.view !== 'hud'){ clearFocus(); closeFx(); QM.leave(); }
   try{ RP.place(); }catch(e){}
-  try{ D.syncBar && requestAnimationFrame(D.syncBar); }catch(e){}
   dispatchEvent(new Event('resize')); RX.run(); QM.run();
   if (D.view === 'hud'){ if (D.ok !== false) tick(); if (D.data) QM.update(D.data); } else scrollLog();
   schedule();
@@ -1588,13 +1636,6 @@ const QM = (() => {
 let unlockedFocus = false;
 function start(){
   build(); RX.init(); hook(); buildFx(); QM.init(); RP.init(); SPOT.init();
-  // HUD-NOSCROLL-v2: da PC la barra di scrittura sta sotto la colonna centrale e le colonne laterali arrivano fino in fondo
-  const bar = document.querySelector('footer.bar');
-  const syncBar = () => { const st = document.body.style;
-    if (innerWidth < 1100 || D.view !== 'hud'){ ['--cx', '--cw', '--barH'].forEach(k => st.removeProperty(k)); return; }
-    const c = $('#hudC').getBoundingClientRect(); if (!c.width) return;
-    st.setProperty('--cx', Math.round(c.left + c.width / 2) + 'px'); st.setProperty('--cw', Math.round(c.width) + 'px'); st.setProperty('--barH', bar.offsetHeight + 'px'); };
-  const ro = new ResizeObserver(syncBar); ro.observe($('#hudC')); ro.observe(bar); addEventListener('resize', syncBar); D.syncBar = syncBar;
   let rzT = 0; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (D.data){ try{ renderFleet(D.data); }catch(e){} } fitFade(); }, 200); });
   setTimeout(() => { unlockedFocus = true; }, 1500);
   // l'app scrive document.body.className in più punti (stato, dettatura): la classe della vista si rimette subito
