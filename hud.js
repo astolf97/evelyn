@@ -11,7 +11,7 @@ const D = { data:null, ok:null, lat:null, view:'hud', seenFeed:new Set(), timer:
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nf = (v, d = 0) => Number(v || 0).toLocaleString('it-IT', { minimumFractionDigits:d, maximumFractionDigits:d });
 const kf = v => { v = Number(v || 0); return v >= 1e6 ? nf(v / 1e6, 1) + ' M' : v >= 100000 ? nf(v / 1000) + 'k' : v >= 10000 ? nf(v / 1000, 1) + 'k' : nf(v); };
-const eur = v => nf(v, 2) + ' €';
+const eur = v => nf(v, 2) + '\u00a0€';   // spazio che non va a capo: «€» resta col numero
 const hm = ts => new Date(ts * 1000).toISOString().slice(11, 16);
 const ago = ts => { const s = Math.max(0, Date.now() / 1000 - ts); return s < 90 ? 'adesso' : s < 3600 ? Math.round(s / 60) + ' min fa' : Math.round(s / 3600) + ' h fa'; };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -784,10 +784,11 @@ const SPOT = (() => {
     drawWire(e0, anchor, true); travel(T.pulse, 0, 1, () => { src.classList.add('spot-src'); flash(SRC[kind]); });
     // 2) il contorno vola dal pannello al centro
     later(() => {
-      const W = Math.round(Math.min(Math.max(rx.width * 1.05, 500), hc.width - 24, 700));
-      card.style.width = W + 'px'; card.style.maxHeight = (innerHeight - 80) + 'px'; card.hidden = false; card.className = 'sp-card measuring';
-      const H = Math.min(card.offsetHeight, innerHeight - 80);
-      const top = Math.max(hc.top + 4, Math.min(rcy - H / 2, innerHeight - H - 16)), left = Math.round(rcx - W / 2);
+      const W = Math.round(Math.min(Math.max(rx.width * 1.1, 600), hc.width - 24, 780));
+      card.style.width = W + 'px'; card.style.maxHeight = 'none'; card.hidden = false; card.className = 'sp-card measuring';
+      for (const R of [4, 3, 2]){ if (card.offsetHeight <= innerHeight - 40) break; body.innerHTML = ''; body.appendChild(SPOTV[kind](D.data, R)); }   // non ci sta: meno righe
+      const H = card.offsetHeight;
+      const top = Math.max(8, Math.min(rcy - H / 2, innerHeight - H - 12)), left = Math.round(rcx - W / 2);
       card.style.left = left + 'px'; card.style.top = Math.round(top) + 'px'; card.className = 'sp-card shut';
       const target = { left, top:Math.round(top), width:W, height:Math.round(H) };
       document.body.classList.add('spot-on');
@@ -854,58 +855,97 @@ const SPOT = (() => {
   }
   return { init, stop, activity, alert, on:() => S.open, start:() => { if (!S.open && !S.busy) open(ORDER[S.i]); } };
 })();
+/* HUD-SPOT-v3 (09/12, «più user like, tono di conversazione quasi reale ma tecnica»; «i dettagli devono essere leggibili, non tagliati,
+   più da rapporto e controllo veloce a occhio»): ogni scheda comincia con due o tre frasi con i numeri, poi righe con il nome intero,
+   una barra per confrontare a colpo d'occhio e i numeri principali scritti per esteso. Se non ci sta, meno righe (mai testo tagliato). */
+const ago_h = m => { if (m == null) return ''; if (m < 75) return `circa ${Math.max(5, Math.round(m / 5) * 5)} minuti`; const h = Math.round(m / 30) / 2;
+  return h === 1.5 ? "circa un'ora e mezza" : h === 1 ? "circa un'ora" : `circa ${nf(h, h % 1 ? 1 : 0)} ore`; };
+function sayBox(lines){ const p = mk('div', 'sp-say'); lines.filter(Boolean).forEach(t => p.appendChild(mk('p', '', t))); return p; }
+function repRows(items, opt){   // righe da rapporto: nome intero, valore a destra, barra, dettaglio sotto
+  const box = mk('div', 'rr-l'), mx = Math.max(1, ...items.map(x => opt.bar(x) || 0));
+  items.forEach((x, i) => {
+    const r = mk('div', 'rr' + (opt.cls ? ' ' + opt.cls(x) : '')); r.style.setProperty('--i', i);
+    const h = mk('div', 'rr-h'), n = mk('span', 'rr-n'); if (opt.flag && opt.flag(x)) n.appendChild(mk('span', 'rr-f', opt.flag(x))); n.append(opt.name(x));
+    const v = mk('b', 'rr-v ' + (opt.vcls ? opt.vcls(x) : ''), opt.value(x)); h.append(n, v);
+    const bar = mk('div', 'rr-b'), fill = mk('i'); bar.appendChild(fill); const w = Math.max(1.5, (opt.bar(x) || 0) / mx * 100);
+    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = w + '%'; }));
+    r.append(h, bar, mk('div', 'rr-m', opt.meta(x)));
+    if (opt.title) r.title = opt.title(x);
+    if (opt.ask && opt.ask(x)){ r.classList.add('ask'); r.tabIndex = 0; r.setAttribute('role', 'button'); const go = () => handleUser(opt.ask(x), [], { quick:false });
+      r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }; }
+    box.appendChild(r);
+  });
+  return box;
+}
+const flagOf = iso => { iso = iso === 'UK' ? 'GB' : iso; return /^[A-Z]{2}$/.test(iso || '') ? String.fromCodePoint(...[...iso].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : ''; };
 const SPOTV = {
-  oggi(d){
+  oggi(d, R = 5){
     const o = d.oggi || {}, hr = d.ore, det = d.oggi_det || {}, h = mk('div', 'sp-oggi');
-    let vs = ''; if (hr){ const ie = hr.ieri.slice(0, hr.ora + 1).reduce((a, b) => a + b, 0); if (ie) vs = `${o.sms >= ie ? '+' : ''}${Math.round((o.sms - ie) * 100 / ie)}% su ieri a quest'ora`; }
     const costo = o.ricavo != null && o.margine != null ? o.ricavo - o.margine : null;
-    const k = mk('div', 'sp-kpi');
-    [['SMS', kf(o.sms), vs], ['Consegnati', o.pct != null ? nf(o.pct, 1) + '%' : '—', o.consegnati != null ? `${kf(o.consegnati)} SMS` : ''], ['Falliti', nf(o.falliti), ''],
-     ['Ricavo', o.ricavo != null ? eur(o.ricavo) : '—', ''], ['Costo', costo != null ? eur(costo) : '—', ''], ['Margine', o.margine != null ? eur(o.margine) : '—', o.ricavo ? `${nf(o.margine * 100 / o.ricavo, 1)}% del ricavo` : '']]
+    let dif = null; if (hr){ const ie = hr.ieri.slice(0, hr.ora + 1).reduce((a, b) => a + b, 0); if (ie) dif = Math.round((o.sms - ie) * 100 / ie); }
+    const az = det.aziende || det.clienti || [], pa = det.paesi || [];
+    const topA = az.find(x => x.azienda !== 'altri' && x.cliente !== 'altri'), topP = pa.find(x => x.iso !== 'altri' && x.iso !== '?');
+    const lines = [
+      o.sms != null ? `Oggi sono partiti ${nf(o.sms)} SMS${dif == null ? '' : dif >= 0 ? `, il ${dif}% in più di ieri a quest'ora` : `, il ${-dif}% in meno di ieri a quest'ora`}${o.pct != null ? `, e ne è arrivato il ${nf(o.pct, 1)}%` : ''}${o.falliti ? ` (${nf(o.falliti)} non sono arrivati)` : ''}.` : '',
+      o.ricavo != null ? `Abbiamo fatturato ${eur(o.ricavo)} e speso ${eur(costo)}: il margine è di ${eur(o.margine)}${o.ricavo ? `, il ${nf(o.margine * 100 / o.ricavo, 0)}% dei ricavi` : ''}.` : '',
+      topA ? `Il cliente che manda di più è ${topA.azienda || topA.cliente} (${nf(topA.sms)} SMS)${topP ? `, e la destinazione principale è ${regionName(topP.iso === 'UK' ? 'GB' : topP.iso)} con ${nf(topP.sms)} SMS` : ''}.` : ''];
+    h.appendChild(sayBox(lines));
+    const k = mk('div', 'sp-kpi six');
+    [['SMS partiti', nf(o.sms), dif == null ? '' : `${dif >= 0 ? '+' : ''}${dif}% su ieri`], ['Arrivati', o.pct != null ? nf(o.pct, 1) + '%' : '—', o.consegnati != null ? `${nf(o.consegnati)} SMS` : ''],
+     ['Non arrivati', nf(o.falliti), ''], ['Ricavi', o.ricavo != null ? eur(o.ricavo) : '—', ''], ['Costi', costo != null ? eur(costo) : '—', ''],
+     ['Margine', o.margine != null ? eur(o.margine) : '—', o.ricavo ? `${nf(o.margine * 100 / o.ricavo, 1)}% dei ricavi` : '']]
       .forEach(([l, v, sub], i) => { const c = mk('div', l === 'Margine' ? (o.margine >= 0 ? 'pos' : 'neg') : ''); c.style.setProperty('--i', i); c.append(mk('span', '', l)); const b = mk('b'); roll(b, v); c.appendChild(b); if (sub) c.appendChild(mk('small', '', sub)); k.appendChild(c); });
     h.appendChild(k);
-    if (hr){ const box = mk('div', 'fx-hrs sp-hrs'), mx = Math.max(1, ...hr.oggi, ...hr.ieri);
-      for (let i = 0; i < 24; i++){ const b = mk('i', i === hr.ora ? 'now' : i > hr.ora ? 'fut' : ''), y = mk('span', 'y'), t = mk('span', 't'); b.append(y, t); b.style.setProperty('--i', i);
-        b.title = `${String(i).padStart(2, '0')}:00 · oggi ${nf(hr.oggi[i])} · ieri ${nf(hr.ieri[i])}`;
-        requestAnimationFrame(() => requestAnimationFrame(() => { y.style.height = (hr.ieri[i] / mx * 100) + '%'; t.style.height = (hr.oggi[i] / mx * 100) + '%'; })); box.appendChild(b); }
-      h.appendChild(box); h.appendChild(mk('div', 'fx-axis', '00 · 06 · 12 · 18 · 24 UTC — chiaro oggi, scuro ieri')); }
-    const short = innerHeight < 820, tb = (title, rows, key, ask) => {
-      const t = mk('div', 'sp-t'); t.appendChild(mk('h4', '', title));
-      const g = mk('div', 'sp-tg'); g.append(mk('span', 'th', ''), mk('span', 'th r', 'SMS'), mk('span', 'th r', 'consegna'), mk('span', 'th r', 'margine'));
-      (rows || []).slice(0, short ? 4 : 6).forEach(r => {
-        const nm = key === 'iso' ? (r.iso === 'altri' ? `altri ${r.n}` : `${regionName(r.iso === 'UK' ? 'GB' : r.iso) || r.iso}`) : (r.cliente === 'altri' ? `altri ${r.n}` : r.cliente);
-        const n = mk('span', 'nm', nm); n.title = `${nm} · ricavo ${eur(r.ricavo)} · costo ${eur(r.costo)} · margine ${eur(r.margine)}`;
-        const pc = mk('span', 'r' + (r.pct != null && r.pct < 70 ? ' low' : ''), r.pct != null ? nf(r.pct, 1) + '%' : '—');
-        const mg = mk('span', 'r ' + (r.margine >= 0 ? 'pos' : 'neg'), eur(r.margine));
-        g.append(n, mk('span', 'r', kf(r.sms)), pc, mg);
-        if (r[key] !== 'altri') [n].forEach(x => { x.classList.add('ask'); x.onclick = () => handleUser(ask(r), [], { quick:false }); });
-      });
-      if (!(rows || []).length) g.appendChild(mk('span', 'empty', 'nessun SMS oggi'));
-      t.appendChild(g); return t; };
-    if (det.clienti || det.paesi){ const two = mk('div', 'sp-two');
-      two.append(tb('Per cliente', det.clienti, 'cliente', r => `Com'è andato oggi ${r.cliente}?`), tb('Per paese', det.paesi, 'iso', r => `Com'è andato oggi il traffico verso ${r.iso}?`));
-      h.appendChild(two); }
+    if (az.length || pa.length){
+      const two = mk('div', 'sp-two');
+      const colA = mk('div', 'sp-t'); colA.appendChild(mk('h4', '', 'Clienti di oggi'));
+      colA.appendChild(repRows(az.slice(0, R), { name:x => x.azienda === 'altri' || x.cliente === 'altri' ? `altri ${x.n}` : (x.azienda || x.cliente), bar:x => x.sms,
+        value:x => (x.margine >= 0 ? '+' : '') + eur(x.margine), vcls:x => x.margine >= 0 ? 'pos' : 'neg',
+        meta:x => [`${nf(x.sms)} SMS`, x.pct != null ? `arrivati ${nf(x.pct, 1)}%` : '', `ricavi ${eur(x.ricavo)}`].filter(Boolean).join(' · '),
+        cls:x => x.pct != null && x.pct < 70 ? 'low' : '',
+        title:x => x.account ? `${x.nome || x.azienda} · account ${x.account.join(', ')} · costi ${eur(x.costo)}` : '',
+        ask:x => x.azienda === 'altri' || x.cliente === 'altri' ? '' : `Com'è andato oggi ${x.azienda || x.cliente}?` }));
+      const colP = mk('div', 'sp-t'); colP.appendChild(mk('h4', '', 'Dove sono andati'));
+      colP.appendChild(repRows(pa.slice(0, R), { name:x => x.iso === 'altri' ? `altri ${x.n} paesi` : (regionName(x.iso === 'UK' ? 'GB' : x.iso) || x.iso), flag:x => flagOf(x.iso), bar:x => x.sms,
+        value:x => `${nf(x.sms)} SMS`, meta:x => [x.pct != null ? `arrivati ${nf(x.pct, 1)}%` : '', `margine ${eur(x.margine)}`].filter(Boolean).join(' · '),
+        cls:x => x.pct != null && x.pct < 70 ? 'low' : '', ask:x => x.iso === 'altri' ? '' : `Com'è andato oggi il traffico verso ${x.iso}?` }));
+      two.append(colA, colP); h.appendChild(two);
+    }
     return h;
   },
-  flotta(d){
-    const t = d.telefoni || {}, h = mk('div', 'sp-flotta'), top = mk('div', 'sp-fltop');
+  flotta(d, R = 7){
+    const t = d.telefoni || {}, r = d.rete || {}, h = mk('div', 'sp-flotta');
+    const ops = (r.operatori || []).map(o => Object.assign({}, o, { tot:(o.tot || 0) - (o.ricezione || 0) })).filter(o => o.tot > 0);
+    const sum = k => ops.reduce((a, o) => a + (o[k] || 0), 0), tot = sum('tot'), parts = [];
+    if (sum('limite')) parts.push(`${nf(sum('limite'))} hanno finito il limite di oggi`); if (sum('test')) parts.push(`${nf(sum('test'))} stanno facendo il test`);
+    if (sum('rete')) parts.push(`${nf(sum('rete'))} sono senza rete`); if (sum('pausa')) parts.push(`${nf(sum('pausa'))} sono ferme`);
+    const best = ops.filter(o => o.op && o.op !== '?').sort((a, b) => (b.pronte || 0) - (a.pronte || 0))[0];
+    h.appendChild(sayBox([
+      t.online != null ? `Sono accesi ${nf(t.online)} telefoni${t.offline ? `, ${nf(t.offline)} si sono spenti da poco` : ''}.` : '',
+      tot ? `Delle ${nf(tot)} SIM nei telefoni accesi, ${nf(sum('pronte'))} sono pronte a mandare${parts.length ? '; ' + parts.join(', ').replace(/, ([^,]*)$/, ' e $1') : ''}.` : '',
+      best && best.pronte ? `Le più pronte sono le ${best.label}: ${nf(best.pronte)} su ${nf(best.tot)}.` : '']));
+    const top = mk('div', 'sp-fltop');
     const don = $('#flDon').cloneNode(true); don.removeAttribute('id'); don.classList.add('big');
-    const st = $('#flSt').cloneNode(true); st.removeAttribute('id');
-    const tel = mk('div', 'sp-tel'); tel.append(mk('span', '', 'Telefoni online'), (() => { const b = mk('b'); roll(b, t.online != null ? nf(t.online) : '—'); return b; })(), mk('small', '', t.offline ? `${nf(t.offline)} spenti da poco` : 'nessuno spento'));
-    const side = mk('div', 'sp-flside'); side.append(tel, st); top.append(don, side); h.appendChild(top);
+    const st = $('#flSt').cloneNode(true); st.removeAttribute('id'); top.append(don, st); h.appendChild(top);
     h.appendChild(mk('h4', '', 'Per operatore · un pallino per SIM'));
-    h.appendChild(fleetOps(d, innerHeight < 820 ? 6 : 9));
-    return h;
+    h.appendChild(fleetOps(d, R)); return h;
   },
-  paesi(d){
-    const r = d.rete || {}, ps = (r.paesi || []).slice(0, innerHeight < 820 ? 5 : 8), h = mk('div', 'sp-paesi');
-    const wait = (r.paesi || []).reduce((a, p) => a + (p.coda || 0), 0);
-    const k = mk('div', 'sp-kpi three');
-    [['In attesa', kf(wait), `${(r.paesi || []).filter(p => p.coda).length} paesi`], ['Capacità', r.cap_min ? nf(r.cap_min) + '/min' : '—', r.cap_giorno ? `~${kf(r.cap_giorno)} al giorno` : ''], ['SIM pronte', nf(r.sim_pronte), r.sim_tot ? `su ${nf(r.sim_tot)}` : '']]
-      .forEach(([l, v, sub], i) => { const c = mk('div'); c.style.setProperty('--i', i); c.append(mk('span', '', l)); const b = mk('b'); roll(b, v); c.appendChild(b); if (sub) c.appendChild(mk('small', '', sub)); k.appendChild(c); });
-    h.appendChild(k);
-    if (!ps.length){ h.appendChild(mk('p', 'hempty', 'Nessun paese con traffico o coda.')); return h; }
-    h.appendChild(paesiRows(ps)); return h;
+  paesi(d, R = 6){
+    const r = d.rete || {}, all = r.paesi || [], h = mk('div', 'sp-paesi');
+    const wait = all.reduce((a, p) => a + (p.coda || 0), 0), inq = all.filter(p => p.coda > 0).sort((a, b) => b.coda - a.coda), stop = inq.filter(p => !p.al_min);
+    const nm = p => regionName(p.iso === 'UK' ? 'GB' : p.iso) || p.iso, top = inq[0];
+    h.appendChild(sayBox(wait ? [
+      `In coda ci sono ${nf(wait)} SMS verso ${inq.length} ${inq.length === 1 ? 'paese' : 'paesi'}. Con ${nf(r.sim_pronte)} SIM pronte possiamo mandarne ${nf(r.cap_min)} al minuto.`,
+      top ? `${nm(top)} ne ha di più: ${nf(top.coda)}${top.eta_min ? `, e si svuota in ${ago_h(top.eta_min)}` : top.al_min ? '' : ', e adesso non parte niente'}.` : '',
+      stop.length ? `${stop.map(nm).join(', ')} ${stop.length === 1 ? 'è fermo' : 'sono fermi'}: nessuna SIM sta mandando lì.` : ''] : [
+      `Niente in coda. Con ${nf(r.sim_pronte)} SIM pronte possiamo mandare ${nf(r.cap_min)} SMS al minuto${r.cap_giorno ? `, circa ${nf(r.cap_giorno)} al giorno` : ''}.`]));
+    const list = (inq.length ? inq : all).concat(inq.length ? all.filter(p => !p.coda) : []).slice(0, R);
+    if (!list.length){ h.appendChild(mk('p', 'hempty', 'Nessun paese con traffico o coda.')); return h; }
+    h.appendChild(repRows(list, { name:nm, flag:p => flagOf(p.iso), bar:p => p.coda, value:p => p.coda ? `${nf(p.coda)} in coda` : 'niente in coda',
+      vcls:p => p.coda && !p.al_min ? 'neg' : '', cls:p => p.coda && !p.al_min ? 'stop' : p.eta_min > 120 ? 'slow' : '',
+      meta:p => [`${nf(p.pronte)} SIM pronte`, p.al_min ? `${nf(p.al_min, 1)} al minuto` : (p.coda ? 'non parte niente' : ''), p.coda && p.eta_min ? `si svuota in ${ago_h(p.eta_min)}` : ''].filter(Boolean).join(' · '),
+      ask:p => `Com'è la coda verso ${p.iso}?` }));
+    return h;
   },
 };
 function render(d){
