@@ -35,6 +35,9 @@ function build(){
       <div class="rx-c br"><span>SIM attive</span><b id="rxSims">—</b><small id="rxSimsS"></small></div>
     </div>
     <button type="button" class="verdict" id="verdict" hidden><i></i><b></b><span></span></button>
+    <ul class="rx-leg" id="rxLeg" aria-label="Come si legge il reattore">
+      <li><i class="lg-bar"></i>SMS al minuto, ultima ora</li><li><i class="lg-bar bad"></i>minuto con oltre il 5% di falliti</li>
+      <li><i class="lg-arc"></i>consegnati oggi</li><li><i class="lg-node"></i>paese: grande quanto la coda, i punti sono gli SMS che partono</li></ul>
     <div class="cap" id="cap" title="Apri la conversazione"><div class="cap-q" id="capQ"></div><div class="cap-t short" id="capT"></div>
       <div class="cap-more">continua nella conversazione ›</div><div class="cap-tools" id="capTools"></div></div>`;
   const L = mk('div', 'hudside'); L.id = 'hudL';
@@ -43,10 +46,21 @@ function build(){
         <div><span>Consegnati</span><b id="kPct">—</b><small id="kPctS"></small></div>
         <div><span>Margine</span><b id="kMar">—</b><small id="kMarS"></small></div></div>
       <div class="hrs" id="hrs"></div><div class="hrs-x"><span>00</span><span>06</span><span>12</span><span>18</span><em>oggi · ieri</em></div></section>
-    <section class="hp" id="hpWatch"><i class="scan"></i><h3>Da guardare<small id="watchSub"></small></h3><ul class="wl" id="wl"></ul></section>
+    <section class="hp" id="hpFleet"><i class="scan"></i><h3>Flotta<small id="fleetSub"></small></h3>
+      <div class="fl-top"><svg class="fl-don" id="flDon" viewBox="0 0 120 120" role="img" aria-label="SIM per stato"></svg>
+        <div class="fl-k"><div class="fl-tel"><span>Telefoni online</span><b id="flTel">—</b><small id="flTelS"></small></div>
+          <ul class="fl-st" id="flSt"></ul></div></div>
+      <div class="fl-ops" id="flOps"></div></section>
     <section class="hp" id="hpPaesi"><i class="scan"></i><h3>Paesi<small id="paesiSub"></small></h3><div class="cl" id="cl"></div><div class="cl-sum" id="clSum"></div></section>`;
   const R = mk('div', 'hudside'); R.id = 'hudR';
-  R.innerHTML = `<section class="hp" id="hpTeam"><i class="scan"></i><h3>Squadra<small id="teamSub"></small></h3><div class="tm" id="tm"></div></section>
+  R.innerHTML = `<section class="hp rp" id="hpRp"><i class="scan"></i>
+      <div class="rp-tabs" role="tablist" aria-label="Pannello di destra">
+        <button type="button" role="tab" data-t="chat" id="rpTchat" aria-controls="rpChat">Chat<i class="rp-dot" aria-hidden="true"></i></button>
+        <button type="button" role="tab" data-t="watch" id="rpTwatch" aria-controls="hpWatch">Da guardare<b id="watchSub"></b></button>
+        <button type="button" role="tab" data-t="team" id="rpTteam" aria-controls="hpTeam">Squadra<b id="teamSub"></b></button></div>
+      <div class="rp-b" role="tabpanel" data-t="chat" id="rpChat" aria-labelledby="rpTchat"></div>
+      <div class="rp-b" role="tabpanel" data-t="watch" id="hpWatch" aria-labelledby="rpTwatch"><ul class="wl" id="wl"></ul></div>
+      <div class="rp-b" role="tabpanel" data-t="team" id="hpTeam" aria-labelledby="rpTteam"><div class="tm" id="tm"></div></div></section>
     <section class="hp" id="hpFeed"><i class="scan"></i><h3><i class="livedot"></i>Attività<small>ultime 6 ore</small></h3><ul class="fd" id="fd"></ul></section>
     <section class="hp" id="hpSys"><i class="scan"></i><h3>Sistema<small id="sysSub">60 minuti</small></h3><div class="sy-g" id="syg"></div>
       <div class="svc" id="svc"></div><div class="evy" id="evy"></div></section>`;
@@ -62,7 +76,9 @@ function build(){
 }
 
 /* ---------- numeri che scorrono ---------- */
-const flash = id => { const s = $('#' + id); if (!s || reduce) return; s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); };
+const TABBED = { hpWatch:'watch', hpTeam:'team', rpChat:'chat' };   // HUD-RP-v1: pannelli dentro le schede di destra → si accende la scheda
+const flash = id => { const t = TABBED[id]; if (t && innerWidth >= 1100){ RP.ping(t); return; }
+  const s = $('#' + id); if (!s || reduce) return; s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); };
 /* EVELYN-HUD-v2: numeri a rulli (contachilometri): ogni cifra scorre fino al valore nuovo, da destra a sinistra; il primo giro parte da zero */
 function roll(node, str){
   if (!node) return;
@@ -136,9 +152,9 @@ const RX = (() => {
     const g = document.createElement('canvas'); g.width = S * dpr; g.height = S * dpr; const x = g.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const a = accent();
     x.strokeStyle = rgba(a, .07); x.lineWidth = 1;
-    for (const r of [.5, .6, .69, .755, .9]){ x.setLineDash(r === .69 ? [2, 6] : []); x.beginPath(); x.arc(C, C, R * r, 0, 6.283); x.stroke(); }
+    for (const r of [.5, .755, .9]){ x.beginPath(); x.arc(C, C, R * r, 0, 6.283); x.stroke(); }   // HUD-CLEAN-v1: niente orbita degli agenti
     x.setLineDash([1, 5]);
-    for (let i = 0; i < 12; i++){ const an = i / 12 * 6.283; x.beginPath(); x.moveTo(C + Math.cos(an) * R * .47, C + Math.sin(an) * R * .47); x.lineTo(C + Math.cos(an) * R * .9, C + Math.sin(an) * R * .9); x.stroke(); }
+    for (let i = 0; i < 12; i++){ const an = i / 12 * 6.283; x.beginPath(); x.moveTo(C + Math.cos(an) * R * .755, C + Math.sin(an) * R * .755); x.lineTo(C + Math.cos(an) * R * .9, C + Math.sin(an) * R * .9); x.stroke(); }
     x.setLineDash([]);
     grid = g;
   }
@@ -167,12 +183,7 @@ const RX = (() => {
     const lm = f[f.length - 1] || {};
     spawn = reduce ? 0 : Math.max(.25, Math.min(9, (lm.sent || 0) / 60 * 1.2));
     D.failRate = lm.sent ? Math.min(.5, (lm.fail || 0) / lm.sent) : 0;
-    agents = (d.squadra || []).map((a, i) => {
-      const sc = ST_RGB[a.stato] || ST_RGB.idle, old = agentTs.get(a.id);
-      if (!first && a.ts && old !== undefined && a.ts !== old) packets.push({ i, t:0, col:sc });   // rapporto nuovo: pacchetto verso il centro
-      agentTs.set(a.id, a.ts);
-      return { id:a.id, nome:a.nome, stato:a.stato || 'idle', run:!!a.lavora, i };
-    });
+    agents = [];   // HUD-CLEAN-v1 (09/12, «le scritte non devono sovrapporsi»): la squadra non gira più nel reattore
     if (!first) pulse();
     first = false;
     if (!on) draw(performance.now(), true);
@@ -272,7 +283,7 @@ const RX = (() => {
     ctx.fillStyle = rgba(col, .9); ctx.beginPath();
     ctx.moveTo(C, C - R * .905); ctx.lineTo(C - R * .02, C - R * .935); ctx.lineTo(C + R * .02, C - R * .935); ctx.fill();
     // arco delle consegne di oggi (270°, apertura in basso)
-    const ra = R * .6, a0 = Math.PI * .75, span = Math.PI * 1.5;
+    const ra = R * .68, a0 = Math.PI * .75, span = Math.PI * 1.5;
     ctx.lineWidth = Math.max(2, R * .018); ctx.strokeStyle = rgba(a, .1); ctx.beginPath(); ctx.arc(C, C, ra, a0, a0 + span * be); ctx.stroke();
     const pv = Math.max(0, Math.min(1, pct)) * be, pcol = pct >= .9 ? ST_RGB.ok : pct >= .7 ? a : ST_RGB.warn;
     if (pv > 0){
@@ -316,42 +327,26 @@ const RX = (() => {
       ctx.strokeStyle = rgba(col, .4); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke(); glow(col, x, y, R * .016, .8); return true; });
     ctx.globalCompositeOperation = 'source-over';
     ctx.textAlign = 'center';
+    // HUD-CLEAN-v1: paesi — cerchio grande quanto la coda, colore dello stato (fermo rosso, lento ambra), etichetta in una riga su
+    // fondo scuro verso l'esterno; le etichette non si toccano (i paesi sono distribuiti sull'arco, al massimo 8)
     for (const c of qmode ? [] : countries){
-      const [x, y] = cPos(c), rr = R * (.018 + c.sz * .03), slow = c.eta_min && c.eta_min > 120, ncol = slow ? ST_RGB.warn : col;
+      const [x, y] = cPos(c), rr = R * (.018 + c.sz * .03), stop = c.coda > 0 && !c.al_min, slow = !stop && c.eta_min && c.eta_min > 120;
+      const ncol = stop ? ST_RGB.bad : slow ? ST_RGB.warn : col;
       ctx.globalAlpha = be; ctx.globalCompositeOperation = 'lighter'; glow(ncol, x, y, rr * 3.4, .35 + c.glow * .55); ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = be; ctx.fillStyle = 'rgba(8,14,22,.85)'; ctx.strokeStyle = rgba(ncol, .9); ctx.lineWidth = 1.2 + c.glow; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.fill(); ctx.stroke();
-      const cs = Math.cos(c.a), sn = Math.sin(c.a), out = rr + R * .045, lx = x + cs * out, ly = y + sn * out;   // etichetta fuori dal cerchio
-      ctx.textAlign = cs > .35 ? 'left' : cs < -.35 ? 'right' : 'center';
-      const dy = Math.abs(cs) > .8 ? -R * .005 : (sn < 0 ? -R * .06 : R * .04);
-      ctx.fillStyle = rgba(ncol, .95); ctx.font = `600 ${Math.max(9, R * .05)}px "Chakra Petch",sans-serif`; ctx.fillText(c.iso, lx, ly + dy);
-      if (c.coda){ ctx.fillStyle = rgba(a, .6); ctx.font = `500 ${Math.max(8, R * .04)}px "Chakra Petch",sans-serif`; ctx.fillText(kf(c.coda), lx, ly + dy + R * .045); }
-      ctx.textAlign = 'center'; ctx.globalAlpha = 1;
+      const fs = Math.max(10, R * .048), fs2 = Math.max(9, R * .04), num = c.coda ? kf(c.coda) : '';
+      ctx.font = `600 ${fs}px "Chakra Petch",sans-serif`; const w1 = ctx.measureText(c.iso).width;
+      ctx.font = `500 ${fs2}px "Chakra Petch",sans-serif`; const w2 = num ? ctx.measureText(num).width + fs * .35 : 0;
+      const w = w1 + w2, h = fs * 1.25, cs = Math.cos(c.a), sn = Math.sin(c.a), gap = rr + R * .028;
+      // il riquadro dell'etichetta sta appena fuori dal cerchio, lungo il raggio: a destra/sinistra si allarga orizzontalmente, sopra/sotto centrato
+      let bx = x + cs * gap + (cs > .3 ? 0 : cs < -.3 ? -w : -w / 2), by = y + sn * gap + (sn < -.3 ? -h : sn > .3 ? 0 : -h / 2);
+      ctx.fillStyle = 'rgba(5,9,15,.78)'; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(bx - 4, by, w + 8, h, 3) : ctx.rect(bx - 4, by, w + 8, h)); ctx.fill();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = rgba(ncol, .98); ctx.font = `600 ${fs}px "Chakra Petch",sans-serif`; ctx.fillText(c.iso, bx, by + h / 2);
+      if (num){ ctx.fillStyle = rgba(ST_RGB.idle.map((v, i) => Math.round(v + (234 - v) * .55)), .95); ctx.font = `500 ${fs2}px "Chakra Petch",sans-serif`; ctx.fillText(num, bx + w1 + fs * .35, by + h / 2 + .5); }
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.globalAlpha = 1;
     }
-    // squadra in orbita: chi lavora ha gli elettroni, chi ha un rapporto nuovo manda un pacchetto al centro
-    const ro = R * .69, ar = Math.max(7, R * .048);
-    agents.forEach((g, i) => {
-      const an = -Math.PI / 2 + orbit + i * 6.283 / Math.max(1, agents.length), x = C + Math.cos(an) * ro, y = C + Math.sin(an) * ro, sc = ST_RGB[g.stato] || ST_RGB.idle;
-      g.x = x; g.y = y; g.r = ar; g.flash = Math.max(0, (g.flash || 0) - dt * 1.5);
-      const ad = Math.abs(((sweep - an) % 6.283 + 6.283) % 6.283); if (ad < dt * 2 && !reduce) pings.push({ x, y, t:0, c:sc });
-      ctx.globalAlpha = be;
-      if (g.flash){ ctx.globalCompositeOperation = 'lighter'; glow(sc, x, y, ar * 3, g.flash); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.fillStyle = 'rgba(8,14,22,.92)'; ctx.strokeStyle = rgba(sc, .95); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, ar, 0, 6.283); ctx.fill(); ctx.stroke();
-      if (g.run && !reduce){ ctx.strokeStyle = rgba(a, .95); ctx.lineWidth = 1.6; ctx.beginPath(); const s0 = time * 4 + i; ctx.arc(x, y, ar + 3.5, s0, s0 + 2.2); ctx.stroke();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let k = 0; k < 2; k++){ const ea = time * 3.2 + k * Math.PI + i; glow(a, x + Math.cos(ea) * (ar + 6), y + Math.sin(ea) * (ar + 6) * .55, 4, .9); }
-        ctx.globalCompositeOperation = 'source-over'; }
-      ctx.fillStyle = rgba(sc, 1); ctx.font = `600 ${Math.max(9, ar * 1.05)}px "Chakra Petch",sans-serif`; ctx.fillText(g.nome.charAt(0), x, y + ar * .38);
-      ctx.globalAlpha = 1;
-    });
     ctx.globalCompositeOperation = 'lighter';
-    packets = packets.filter(p => {
-      p.t += dt / 1.1; const g = agents[p.i]; if (!g || g.x === undefined) return false;
-      if (p.t >= 1){ flashes.push({ t:0, col:p.col }); return false; }
-      const e = p.t < .5 ? 2 * p.t * p.t : 1 - Math.pow(-2 * p.t + 2, 2) / 2, mx = (g.x + C) / 2 + (g.y - C) * .35, my = (g.y + C) / 2 - (g.x - C) * .35, u = 1 - e;
-      const x = u * u * g.x + 2 * u * e * mx + e * e * C, y = u * u * g.y + 2 * u * e * my + e * e * C;
-      for (let k = 1; k <= 5; k++){ const e2 = Math.max(0, e - k * .035), u2 = 1 - e2; glow(p.col, u2 * u2 * g.x + 2 * u2 * e2 * mx + e2 * e2 * C, u2 * u2 * g.y + 2 * u2 * e2 * my + e2 * e2 * C, R * .02 * (1 - k / 7), .5 * (1 - k / 6)); }
-      glow(p.col, x, y, R * .035, 1); return true;
-    });
     // raggi verso i dati consultati
     beams = beams.filter(b => {
       b.t += dt; if (b.t < 0) return true;
@@ -404,7 +399,7 @@ const RX = (() => {
     if (spec){
       const t = String(spec.target || 'core');
       if (t === 'ring'){ fn = () => [C, C - R * .83]; r = R * .1; }
-      else if (t === 'arc'){ fn = () => [C, C + R * .56]; r = R * .11; }
+      else if (t === 'arc'){ fn = () => [C, C + R * .64]; r = R * .11; }
       else if (t === 'core'){ fn = () => [C, C]; r = R * .4; }
       else if (t.startsWith('country:')){ const iso = t.slice(8), c = countries.find(x => x.iso === iso); if (c){ fn = () => cPos(c); r = R * (.03 + (c.sz || .5) * .03); } }
       else if (t.startsWith('agent:')){ const id = t.slice(6), g = agents.find(x => x.id === id); if (g){ fn = () => [g.x || C, g.y || C]; r = Math.max(7, R * .048) * 1.5; col = ST_RGB[g.stato] || null; } }
@@ -482,7 +477,7 @@ function renderOggi(d){
 function renderWatch(d){
   const ul = $('#wl'), g = d.guardare || [], key = JSON.stringify(g.map(x => x.id));
   if (ul.dataset.k === key) return; ul.dataset.k = key; ul.innerHTML = '';
-  $('#watchSub').textContent = g.length ? `${g.length}` : '';
+  $('#watchSub').textContent = g.length ? `${g.length}` : ''; $('#watchSub').className = g.some(x => x.prio === 0) ? 'urg' : '';
   if (!g.length){ const li = mk('li', 'none'); li.textContent = '✓ Niente da guardare adesso'; ul.appendChild(li); return; }
   D.seenUrg = D.seenUrg || new Set();
   for (const v of g){ const li = mk('li', 'p' + v.prio); li.append(mk('i'), mk('span', '', v.testo)); li.onclick = () => handleUser(`Spiegami: ${v.testo}`, [], { quick:false });
@@ -531,7 +526,9 @@ function renderTeam(d){
     e.onclick = () => handleUser(`Cosa dice ${a.nome}?`, [], { quick:false });
     box.appendChild(e);
   }
-  $('#teamSub').textContent = lav ? `${lav} al lavoro` : `${sq.length} agenti`;
+  const att = sq.filter(a => a.stato === 'warn' || a.stato === 'bad').length;   // HUD-RP-v1: nella scheda solo un numero breve
+  const ts = $('#teamSub'); ts.textContent = lav || att || ''; ts.className = lav ? 'run' : att ? 'att' : '';
+  ts.title = lav ? `${lav} al lavoro` : att ? `${att} con qualcosa da guardare` : '';
 }
 function renderFeed(d){
   const ul = $('#fd'), ev = d.attivita || [];
@@ -589,12 +586,103 @@ function renderSys(d){
   if (t){ const a = mk('span'); a.append('telefoni ', mk('b', '', nf(t.online)), ' online · ', mk('b', '', nf(t.offline)), ' spenti'); y.appendChild(a); }
   if (ev){ const a = mk('span'); a.append('Evelyn oggi ', mk('b', '', nf(ev.risposte)), ' risposte · ', mk('b', '', nf(ev.auto)), ' azioni da sola · ', mk('b', '', '$' + nf(ev.usd, 2))); y.appendChild(a); }
 }
+/* ---------- HUD-FLEET-v1 (09/12): flotta — telefoni online, SIM per stato (ciambella) e per operatore (un pallino per SIM) ----------
+   Colori solo di stato (DESIGN.md): pronta = accento pieno, al limite di oggi = ambra, in test = blu, senza rete = rosso, ferma
+   (in pausa, credito, telefono in pausa) = anello spento. Le SIM in sola ricezione non sono capacità: fuori dal conto. */
+const FL_ST = [['pronte', 'pronte', 'ok'], ['limite', 'al limite', 'lim'], ['test', 'in test', 'tst'], ['rete', 'senza rete', 'net'], ['pausa', 'ferme', 'off']];
+function renderFleet(d){
+  const t = d.telefoni || {}, r = d.rete || {};
+  let ops = (r.operatori || []).map(o => Object.assign({}, o, { tot:(o.tot || 0) - (o.ricezione || 0) })).filter(o => o.tot > 0);
+  if (!ops.length && r.sim_tot) ops = [{ op:'sim', label:'SIM', tot:r.sim_tot, pronte:r.sim_pronte || 0, limite:0, test:0, rete:0, pausa:Math.max(0, r.sim_tot - (r.sim_pronte || 0)) }];
+  const on = t.online || 0, off = t.offline || 0;
+  rollNum($('#flTel'), t.online != null ? on : null, v => nf(v));
+  $('#flTelS').textContent = t.online != null ? (off ? `${nf(off)} spenti da poco` : 'nessuno spento') : '';
+  const sum = k => ops.reduce((a, o) => a + (o[k] || 0), 0), tot = sum('tot'), ready = sum('pronte');
+  $('#fleetSub').textContent = tot ? `${nf(ready)} SIM pronte su ${nf(tot)}` : '';
+  // ciambella per stato: un arco per stato, pieno quanto la sua parte; al centro le pronte
+  const svg = $('#flDon'), C0 = 60, RR = 46, L = 2 * Math.PI * RR;
+  let html = `<circle cx="60" cy="60" r="${RR}" class="dn-tr"/>`, acc = 0;
+  FL_ST.forEach(([k, , cls]) => { const n = sum(k); if (!n || !tot) return; const len = n / tot * L, g = tot > 1 && n < tot ? Math.min(2.5, len * .3) : 0;
+    html += `<circle cx="60" cy="60" r="${RR}" class="dn-s ${cls}" stroke-dasharray="${Math.max(.01, len - g).toFixed(2)} ${(L - len + g).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 60 60)"><title>${n} ${FL_ST.find(x => x[0] === k)[1]}</title></circle>`;
+    acc += len; });
+  html += `<text x="60" y="58" class="dn-n">${tot ? nf(ready) : '—'}</text><text x="60" y="76" class="dn-l">SIM pronte</text>`;
+  if (svg.dataset.k !== html){ svg.dataset.k = html; svg.innerHTML = html; svg.setAttribute('aria-label', `${ready} SIM pronte su ${tot}`); }
+  const st = $('#flSt'); st.innerHTML = '';
+  FL_ST.forEach(([k, lab, cls]) => { const n = sum(k); if (!n && k !== 'pronte') return; const li = mk('li', cls); li.append(mk('i'), mk('b', '', nf(n)), mk('span', '', lab)); st.appendChild(li); });
+  // un pallino per SIM, per operatore (al massimo 6 righe, poi «altri»)
+  const box = $('#flOps'); box.innerHTML = '';
+  let rows = ops.slice(0, 6);
+  if (ops.length > 6){ const rest = ops.slice(5), o = { label:`altri ${rest.length}` };
+    FL_ST.forEach(([k]) => { o[k] = rest.reduce((a, x) => a + (x[k] || 0), 0); }); o.tot = rest.reduce((a, x) => a + x.tot, 0); rows = ops.slice(0, 5).concat([o]); }
+  for (let o of rows){
+    const lab = !o.label || o.label === '?' ? 'senza operatore' : o.label, row = mk('div', 'fo'), nm = mk('span', 'fo-n'); nm.textContent = lab; nm.title = lab; o = Object.assign({}, o, { label:lab });
+    const dots = mk('span', 'fo-d'), max = 40;
+    let left = Math.min(max, o.tot);
+    FL_ST.forEach(([k, lab, cls]) => { for (let i = 0; i < (o[k] || 0) && left > 0; i++, left--){ const p = mk('i', cls); p.title = lab; dots.appendChild(p); } });
+    if (o.tot > max) dots.appendChild(mk('em', '', `+${o.tot - max}`));
+    const n = mk('span', 'fo-c'); n.append(mk('b', '', nf(o.pronte || 0)), `/${nf(o.tot)}`);
+    const why = FL_ST.slice(1).filter(([k]) => o[k]).map(([k, lab]) => `${o[k]} ${lab}`).join(' · ');
+    row.title = `${o.label}: ${o.pronte || 0} pronte su ${o.tot}${why ? ' · ' + why : ''}`;
+    row.append(nm, dots, n);
+    row.onclick = () => handleUser(o.op && o.op !== 'sim' ? `Come stanno le SIM ${o.label}?` : 'Come stanno le SIM?', [], { quick:false });
+    box.appendChild(row);
+  }
+  if (!rows.length) box.appendChild(mk('p', 'hempty', 'Nessuna SIM dal gateway.'));
+}
+
+/* ---------- HUD-RP-v1 (09/12, «quando scrive lo sostituisce al da guardare a destra, così non si perde la chat, con uno switch per
+   da guardare / squadra»): da PC la colonna destra ha tre schede. La conversazione vera (#log, con le proposte Esegui/No) si sposta
+   lì dentro: quando qualcuno scrive la scheda passa da sola a «Conversazione»; dopo 5 minuti senza messaggi torna a «Da guardare»
+   se non l'hai scelta tu. Sul telefono e nella vista conversazione #log resta dov'era. ---------- */
+const RP = (() => {
+  const desk = matchMedia('(min-width:1100px)');
+  const S = { tab:'watch', manual:false, idleT:null, home:null, ready:false };
+  const tabs = () => [...document.querySelectorAll('#hpRp [role="tab"]')];
+  function show(t, how = 'auto'){
+    if (!['chat', 'watch', 'team'].includes(t)) return;
+    S.tab = t; if (how === 'user') S.manual = t !== 'watch'; else if (how === 'auto') S.manual = false;
+    const p = $('#hpRp'); if (!p) return;
+    p.dataset.t = t; $('#hudR') && $('#hudR').classList.toggle('chat', t === 'chat');
+    tabs().forEach(b => { const on = b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.classList.remove('new'); });
+    document.querySelectorAll('#hpRp .rp-b').forEach(b => { b.hidden = b.dataset.t !== t; });
+    if (t === 'chat') requestAnimationFrame(() => { const l = $('#log'); if (l && l.parentElement && l.parentElement.id === 'rpChat') l.scrollTop = l.scrollHeight; });
+  }
+  function ping(t){ const b = $('#rpT' + t); if (!b || reduce) return; b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }
+  function place(){   // #log nella scheda solo da PC con la plancia aperta
+    const log = $('#log'), box = $('#rpChat'); if (!log || !box) return;
+    if (!S.home){ S.home = { parent:log.parentElement, next:log.nextSibling }; }
+    const inPanel = desk.matches && D.view === 'hud';
+    if (inPanel && log.parentElement !== box){ box.appendChild(log); log.scrollTop = log.scrollHeight; }
+    else if (!inPanel && log.parentElement === box){ S.home.parent.insertBefore(log, S.home.next && S.home.next.parentElement === S.home.parent ? S.home.next : null); }
+  }
+  function written(mine){   // un messaggio nuovo: si guarda la conversazione (se scrive Evelyn da sola mentre guardi la Squadra, solo il pallino)
+    if (!S.ready || !desk.matches || D.view !== 'hud') return;
+    if (S.tab !== 'chat'){ if (!mine && S.manual && S.tab === 'team') $('#rpTchat').classList.add('new'); else show('chat', 'auto'); }
+    clearTimeout(S.idleT);
+    S.idleT = setTimeout(() => { if (S.tab === 'chat' && !S.manual && !$('#hpRp').contains(document.activeElement) && !$('#hudR').matches(':hover')) show('watch', 'auto'); }, 5 * 60000);
+  }
+  function init(){
+    tabs().forEach(b => {
+      b.onclick = () => show(b.dataset.t, 'user');
+      b.onkeydown = e => { const all = tabs(), i = all.indexOf(b), k = { ArrowRight:1, ArrowLeft:-1 }[e.key]; if (!k) return; e.preventDefault(); const n = all[(i + k + all.length) % all.length]; n.focus(); show(n.dataset.t, 'user'); };
+    });
+    show('watch', 'init'); place();
+    desk.addEventListener('change', place);
+    new MutationObserver(ms => { const add = ms.flatMap(m => [...m.addedNodes]).filter(n => n.nodeType === 1 && /\b(msg|card-p|err)\b/.test(n.className));
+      if (add.length) written(add.some(n => n.classList.contains('user'))); })
+      .observe($('#log'), { childList:true });
+    setTimeout(() => { S.ready = true; }, 2500);   // il benvenuto e il buongiorno dell'avvio non spostano la scheda
+  }
+  return { init, show, ping, place, tab:() => S.tab };
+})();
+
 function render(d){
   D.data = d;
   try{ renderCorners(d); }catch(e){ console.warn('hud corners', e); }
   try{ renderVerdict(d); }catch(e){ console.warn('hud verdetto', e); }
   try{ renderOggi(d); }catch(e){ console.warn('hud oggi', e); }
   try{ renderWatch(d); }catch(e){ console.warn('hud watch', e); }
+  try{ renderFleet(d); }catch(e){ console.warn('hud flotta', e); }
   try{ renderPaesi(d); }catch(e){ console.warn('hud paesi', e); }
   try{ renderTeam(d); }catch(e){ console.warn('hud team', e); }
   try{ renderFeed(d); }catch(e){ console.warn('hud feed', e); }
@@ -682,6 +770,7 @@ function setView(v){
   if (D.view === 'hud' && orb.parentElement.id !== 'rxCore') $('#rxCore').appendChild(orb);
   if (D.view !== 'hud' && orb.parentElement !== top) top.insertBefore(orb, top.firstChild);
   store.set('hudView', D.view); if (D.view !== 'hud'){ clearFocus(); closeFx(); QM.leave(); }
+  try{ RP.place(); }catch(e){}
   dispatchEvent(new Event('resize')); RX.run(); QM.run();
   if (D.view === 'hud'){ if (D.ok !== false) tick(); if (D.data) QM.update(D.data); } else scrollLog();
   schedule();
@@ -710,7 +799,7 @@ function hook(){
   gwAction = async function(name){
     const d = await _gw.apply(this, arguments);
     try{ if (name === 'agente/chiedi' && d){ capTools(d.strumenti);
-      const kinds = RX.fire(d.strumenti), PANEL = { countries:'hpPaesi', sims:'hpSys', agents:'hpTeam', ring:'hpOggi' };
+      const kinds = RX.fire(d.strumenti), PANEL = { countries:'hpPaesi', sims:'hpFleet', agents:'hpTeam', ring:'hpOggi' };
       kinds.forEach((k, i) => setTimeout(() => flash(PANEL[k]), 450 + i * 220));
       if (QM.on() && kinds.includes('countries')) setTimeout(QM.flash, 450);
       if (D.view === 'hud' && D.ok) setTimeout(tick, 1500); } }catch(e){}
@@ -759,7 +848,7 @@ const sceneOf = {
     return { target:'agent:' + a.id, z:2.3, panel:'hpTeam', k:`${a.nome} · ${a.ruolo || ''}`.replace(/ · $/, ''),
       big:a.lavora ? 'Al lavoro' : ({ ok:'Tutto bene', warn:'Da guardare', bad:'Problema' }[a.stato] || 'In attesa'), lines:[a.lavora ? a.lavora : (a.sintesi || 'In attesa del primo giro.')] }; },
   sims(d){ const f = d.flusso && d.flusso.minuti || [], l = f[f.length - 1] || {}, t = d.telefoni || {}, r = d.rete || {};
-    return { target:'core', z:1, panel:'hpSys', k:'Telefoni e SIM', big:`${nf(l.sims != null ? l.sims : r.sim_pronte)} SIM attive`,
+    return { target:'core', z:1, panel:'hpFleet', k:'Telefoni e SIM', big:`${nf(l.sims != null ? l.sims : r.sim_pronte)} SIM attive`,
       lines:[`${nf(t.online)} telefoni online · ${nf(t.offline)} spenti`, r.sim_tot ? `${nf(r.sim_pronte)} pronte su ${nf(r.sim_tot)}` : ''].filter(Boolean) }; },
   system(d){ const f = d.flusso && d.flusso.minuti || [], f1 = f[f.length - 1] || {}, sv = d.servizi || {}, giu = Object.entries(sv).filter(([, x]) => x !== 'active').map(([u]) => u);
     return { target:'core', z:1, panel:'hpSys', k:'Sistema', big:giu.length ? `${giu.length} ${giu.length === 1 ? 'servizio fermo' : 'servizi fermi'}` : 'Servizi attivi',
@@ -810,6 +899,7 @@ function callout(sc){
 }
 function focusPanel(id){
   if (FOC.panel && $('#' + FOC.panel)) $('#' + FOC.panel).classList.remove('focus');
+  if (id && TABBED[id] && innerWidth >= 1100){ FOC.panel = null; flash(id); return; }   // HUD-RP-v1: la scheda si accende, la conversazione resta
   FOC.panel = id || null;
   if (id && $('#' + id)){ $('#' + id).classList.add('focus'); flash(id); }
 }
@@ -1304,7 +1394,7 @@ const QM = (() => {
 
 let unlockedFocus = false;
 function start(){
-  build(); RX.init(); hook(); buildFx(); QM.init();
+  build(); RX.init(); hook(); buildFx(); QM.init(); RP.init();
   setTimeout(() => { unlockedFocus = true; }, 1500);
   // l'app scrive document.body.className in più punti (stato, dettatura): la classe della vista si rimette subito
   new MutationObserver(() => { const b = document.body.classList; if (!b.contains('v-hud') && !b.contains('v-chat')){ b.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); RX.run(); }
@@ -1320,7 +1410,7 @@ function start(){
     document.addEventListener('pointerup', () => { DeviceOrientationEvent.requestPermission().then(r => store.set('gyroAsk', r)).catch(() => {}); }, { once:true });
   $('#rxfx').addEventListener('pointerdown', () => { if (FOC.on) clearFocus(); }, { passive:true });   // un tocco sul reattore: vista intera
   focusSetting();
-  window.HUD = { tick, setView, render, D, RX, QM, focusQuestion, focusAnswer, clearFocus, openFx, closeFx };
+  window.HUD = { tick, setView, render, D, RX, QM, RP, focusQuestion, focusAnswer, clearFocus, openFx, closeFx };
 }
 start();
 })();

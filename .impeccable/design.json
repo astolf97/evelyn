@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T19:30:00Z",
+  "generatedAt": "2026-12-09T10:20:38Z",
   "title": "Design System: Evelyn",
   "extensions": {
     "colorMeta": {
@@ -416,6 +416,22 @@
       "description": "Modalità coda da PC: un paese con coda come bersaglio agganciato attorno al reattore (anello a tacche, arco della quota, anello che gira al ritmo degli invii, mirino a quattro parentesi, numero in Chakra Petch 2rem, tre letture sotto).",
       "html": "<button class=\"ds-qt\"><span class=\"r\"><i class=\"b tl\"></i><i class=\"b br\"></i><em>DE</em><b>11.967</b><small>45% del totale</small></span><span class=\"c\"><b>Germania</b><small>105/min · 1 h 54 · 57 min</small></span></button>",
       "css": ":host{--a:#6fd3ff;--text:#eaf2f9;--dim:#8fa4b8}.ds-qt{display:inline-flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:var(--text);font:400 14px \"IBM Plex Sans\",system-ui,sans-serif}.ds-qt .r{position:relative;width:170px;height:170px;border-radius:50%;border:3px solid rgba(111,211,255,.15);border-top-color:var(--a);border-right-color:var(--a);display:flex;flex-direction:column;align-items:center;justify-content:center}.ds-qt .b{position:absolute;width:14px;height:14px;border:0 solid var(--a)}.ds-qt .tl{left:-12px;top:-12px;border-width:1.5px 0 0 1.5px}.ds-qt .br{right:-12px;bottom:-12px;border-width:0 1.5px 1.5px 0}.ds-qt em{font:600 12px \"Chakra Petch\",sans-serif;letter-spacing:.18em;color:var(--a);font-style:normal}.ds-qt .r b{font:600 32px \"Chakra Petch\",sans-serif;font-variant-numeric:tabular-nums}.ds-qt small{font-size:11px;color:var(--dim)}.ds-qt .c b{font-weight:500}"
+    },
+    {
+      "name": "Flotta",
+      "kind": "other",
+      "refersTo": "fleet-panel",
+      "description": "Pannello a sinistra da PC: telefoni online, ciambella delle SIM per stato con le pronte al centro, una riga per operatore con un pallino per SIM. Solo colori di stato: pieno = manda (pronta accento, al limite ambra, in test blu), vuoto = non manda (senza rete rosso, ferma spento).",
+      "html": "<div class=\"ds-fl\"><svg viewBox=\"0 0 120 120\" width=\"96\" height=\"96\"><circle cx=\"60\" cy=\"60\" r=\"46\" fill=\"none\" stroke=\"rgba(150,190,230,.08)\" stroke-width=\"10\"/><circle cx=\"60\" cy=\"60\" r=\"46\" fill=\"none\" stroke=\"#6fd3ff\" stroke-width=\"10\" stroke-dasharray=\"140 149\" transform=\"rotate(-90 60 60)\"/><text x=\"60\" y=\"66\" text-anchor=\"middle\" fill=\"#eaf2f9\" font-size=\"27\">38</text></svg><div><span>Lidl Connect</span> <i style=\"display:inline-block;width:7px;height:7px;border-radius:50%;background:#6fd3ff\"></i> <i style=\"display:inline-block;width:7px;height:7px;border-radius:50%;border:1.5px solid #ff7a85\"></i> <b>37</b>/47</div></div>",
+      "css": ""
+    },
+    {
+      "name": "Schede di destra",
+      "kind": "tabs",
+      "refersTo": "right-tabs",
+      "description": "Da PC la colonna destra ha tre schede (Chat, Da guardare, Squadra) in etichetta maiuscola spaziata con la linea d'accento sotto quella aperta; la conversazione vera sta nella scheda Chat e si apre da sola quando si scrive.",
+      "html": "<div class=\"ds-rp\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">Chat</button><button role=\"tab\">Da guardare <b>6</b></button><button role=\"tab\">Squadra <b>3</b></button></div>",
+      "css": ""
     }
   ],
   "narrative": {
