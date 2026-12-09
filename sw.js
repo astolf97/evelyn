@@ -1,4 +1,4 @@
-const CACHE = 'evelyn-v47';
+const CACHE = 'evelyn-v48';
 const ASSETS = ['./', './index.html', './hud.css', './hud.js', './manifest.json', './icon-192.png', './icon-512.png', './fonts/TwemojiCountryFlags.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => {})); });
 self.addEventListener('activate', e => {

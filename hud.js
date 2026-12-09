@@ -9,7 +9,14 @@
 'use strict';
 const D = { data:null, ok:null, lat:null, view:'hud', seenFeed:new Set(), timer:null, clock:null, booted:false, lastErr:0 };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const nf = (v, d = 0) => Number(v || 0).toLocaleString('it-IT', { minimumFractionDigits:d, maximumFractionDigits:d });
+/* HUD-FLUID-v1 (09/12, «deve essere tutto fluido… leggera senza appesantire»): un formattatore per numero di decimali, creato una volta
+   (toLocaleString con le opzioni ne creava uno a ogni chiamata, anche più volte per fotogramma nelle etichette del reattore) */
+const NFC = new Map();
+const nf = (v, d = 0) => { let f = NFC.get(d); if (!f){ f = new Intl.NumberFormat('it-IT', { minimumFractionDigits:d, maximumFractionDigits:d }); NFC.set(d, f); } return f.format(Number(v || 0)); };
+/* HUD-FLUID-v1: al massimo ~60 disegni al secondo anche sugli schermi a 120-165 Hz; dietro la scheda del giro o un pannello grande il
+   reattore va piano (è spento e coperto) e dietro un pannello grande si ferma del tutto */
+const FRAME_MS = 12.5, BG_MS = 40;
+const bgState = () => { const b = document.body.classList; return b.contains('fx-open') ? 2 : b.contains('spot-on') ? 1 : 0; };
 const kf = v => { v = Number(v || 0); return v >= 1e6 ? nf(v / 1e6, 1) + ' M' : v >= 100000 ? nf(v / 1000) + 'k' : v >= 10000 ? nf(v / 1000, 1) + 'k' : nf(v); };
 const eur = v => nf(v, 2) + '\u00a0€';   // spazio che non va a capo: «€» resta col numero
 const hm = ts => new Date(ts * 1000).toISOString().slice(11, 16);
@@ -124,7 +131,7 @@ const RX = (() => {
   const tilt = { x:0, y:0, tx:0, ty:0, base:null, src:'' };
   /* EVELYN-HUD-v3: viva ma leggera — se il telefono non sta dietro (fotogrammi oltre ~33 ms per 3 s) si passa a «leggero»: meno
      particelle, niente radar a gradiente, meno pixel; si torna pieni dopo 10 s fluidi. */
-  const Q = { lite:false, ema:16, slowSince:0, fastSince:0 };
+  const Q = { lite:false, ema:16, slowSince:0, fastSince:0, drops:0 };
   /* EVELYN-FOCUS-v1: telecamera della lente (zoom e spostamento della scena) e mirino sul dettaglio inquadrato */
   const cam = { x:0, y:0, z:1, tx:null, ty:null, tz:1, follow:null, boost:1, applied:'' };
   let lock = null, stage = null, qmode = false;   // EVELYN-QUEUE-v1: in modalità coda i paesi e i loro SMS li disegna la modalità coda, attorno
@@ -215,12 +222,13 @@ const RX = (() => {
     }
     return kinds;
   }
-  function draw(now, still){
+  function draw(now, still, bg){
     if (!S) return;
     const dt = Math.min(64, now - (last || now)) / 1000, time = (now - t0) / 1000; last = now;
-    if (!still && dt > 0){ Q.ema += (dt * 1000 - Q.ema) * Math.min(1, dt * 2);   // media sul tempo, non sui fotogrammi
-      if (!Q.lite){ if (Q.ema > 33){ Q.slowSince = Q.slowSince || now; if (now - Q.slowSince > 3000){ Q.lite = true; Q.fastSince = 0; resize(); } } else Q.slowSince = 0; }
-      else if (Q.ema < 22){ Q.fastSince = Q.fastSince || now; if (now - Q.fastSince > 10000){ Q.lite = false; Q.slowSince = 0; resize(); } } else Q.fastSince = 0; }
+    // HUD-FLUID-v1: sotto ~45 fotogrammi al secondo per 3 s → «leggero»; si torna pieni solo dopo 20 s quasi a 60 e mai più dopo due cadute
+    if (!still && !bg && dt > 0){ Q.ema += (dt * 1000 - Q.ema) * Math.min(1, dt * 2);   // media sul tempo, non sui fotogrammi
+      if (!Q.lite){ if (Q.ema > 22){ Q.slowSince = Q.slowSince || now; if (now - Q.slowSince > 3000){ Q.lite = true; Q.drops++; Q.fastSince = 0; resize(); } } else Q.slowSince = 0; }
+      else if (Q.drops < 2 && Q.ema < 18){ Q.fastSince = Q.fastSince || now; if (now - Q.fastSince > 20000){ Q.lite = false; Q.slowSince = 0; resize(); } } else Q.fastSince = 0; }
     if (!bootStart) bootStart = now;
     const bk = reduce ? 1 : Math.min(1, (now - bootStart) / 1700), be = 1 - Math.pow(1 - bk, 3);
     const st = Object.keys(STATE_E).find(k => document.body.classList.contains('s-' + k)) || 'idle';
@@ -244,8 +252,10 @@ const RX = (() => {
     }
     // inclinazione 3D (ologramma)
     if (!reduce){ tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * 5); tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * 5);
-      box.style.setProperty('--tx', tilt.x.toFixed(2) + 'deg'); box.style.setProperty('--ty', tilt.y.toFixed(2) + 'deg');
-      box.style.setProperty('--sx', (50 + tilt.y * 4).toFixed(1) + '%'); box.style.setProperty('--sy', (38 - tilt.x * 4).toFixed(1) + '%'); }
+      const tx = tilt.x.toFixed(1), ty = tilt.y.toFixed(1);   // HUD-FLUID-v1: solo quando cambia (a mouse fermo niente)
+      if (tx !== tilt.wx || ty !== tilt.wy){ tilt.wx = tx; tilt.wy = ty; box.style.transform = `rotateX(${tx}deg) rotateY(${ty}deg)`;
+        const sx = (50 + tilt.y * 4).toFixed(0) + '%', sy = (38 - tilt.x * 4).toFixed(0) + '%';
+        if (sx !== tilt.sx || sy !== tilt.sy){ tilt.sx = sx; tilt.sy = sy; box.style.setProperty('--sx', sx); box.style.setProperty('--sy', sy); } } }
     ctx.clearRect(0, 0, S, S);
     if (!grid) drawGrid();
     ctx.globalAlpha = be; ctx.drawImage(grid, 0, 0, S, S); ctx.globalAlpha = 1;
@@ -256,11 +266,14 @@ const RX = (() => {
       ctx.strokeStyle = rgba(c, (1 - s.t) * .18); ctx.lineWidth = 8 * (1 - s.t); ctx.beginPath(); ctx.arc(C, C, r - 5, 0, 6.283); ctx.stroke(); return true; });
     const shockLit = shocks.length ? Math.max(...shocks.map(s => 1 - s.t)) : 0;
     // tacche esterne che girano
-    const n = 120, rt = R * .94;
+    const n = 120, rt = R * .94, blink = alarm && Math.floor(time * 2) % 2 === 0;
     ctx.lineWidth = 1;
-    for (let i = 0; i < n * be; i++){ const an = i / n * 6.283 - rot * .15, long = i % 10 === 0, l = long ? R * .035 : R * .016;
-      const tc = alarm && (Math.floor(time * 2) % 2 === 0 || i % 30 === 0) ? ST_RGB.bad : (i % 30 === 0 ? warnC : col);
-      ctx.strokeStyle = rgba(tc, (long ? .55 : .22) + shockLit * .3); ctx.beginPath(); ctx.moveTo(C + Math.cos(an) * rt, C + Math.sin(an) * rt); ctx.lineTo(C + Math.cos(an) * (rt - l), C + Math.sin(an) * (rt - l)); ctx.stroke(); }
+    for (const [lg, mj] of [[false, false], [true, false], [true, true]]){   // HUD-FLUID-v1: corte, lunghe, maggiori (ogni 30)
+      const tc = alarm && (blink || mj) ? ST_RGB.bad : (mj ? warnC : col), l = lg ? R * .035 : R * .016;
+      ctx.strokeStyle = rgba(tc, (lg ? .55 : .22) + shockLit * .3); ctx.beginPath();
+      for (let i = 0; i < n * be; i++){ if ((i % 10 === 0) !== lg || (i % 30 === 0) !== mj) continue;
+        const an = i / n * 6.283 - rot * .15, cs = Math.cos(an), sn = Math.sin(an); ctx.moveTo(C + cs * rt, C + sn * rt); ctx.lineTo(C + cs * (rt - l), C + sn * (rt - l)); }
+      ctx.stroke(); }
     ctx.setLineDash([R * .02, R * .05]); ctx.lineDashOffset = rot * R * .3; ctx.strokeStyle = rgba(col, .25);
     ctx.beginPath(); ctx.arc(C, C, R * .965, 0, 6.283 * be); ctx.stroke(); ctx.setLineDash([]);
     if (energy > .7 || alarm){   // pensa (ambra) o allarme (rosso): archi che scandiscono il bordo
@@ -382,7 +395,11 @@ const RX = (() => {
       for (let i = 0; i <= 96; i++){ const an = i / 96 * 6.283, rr = R * (.455 + level * .04 * Math.sin(i * 1.9 + time * 9)); const x = C + Math.cos(an) * rr, y = C + Math.sin(an) * rr; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); }
   }
-  function frame(now){ raf = 0; if (!on) return; draw(now, false); raf = requestAnimationFrame(frame); }
+  let lastDraw = 0;
+  function frame(now){ raf = 0; if (!on) return;
+    const bg = bgState();   // HUD-FLUID-v1
+    if (bg < 2 && now - lastDraw >= (bg ? BG_MS : FRAME_MS)){ lastDraw = now; draw(now, false, bg); } else if (bg === 2) last = 0;
+    raf = requestAnimationFrame(frame); }
   function run(){
     const want = D.view === 'hud' && vis && document.visibilityState === 'visible' && !reduce;
     if (want && !on){ on = true; last = 0; raf = requestAnimationFrame(frame); }
@@ -1045,7 +1062,8 @@ function setView(v){
   store.set('hudView', D.view); if (D.view !== 'hud'){ clearFocus(); closeFx(); QM.leave(); }
   try{ RP.place(); }catch(e){}
   dispatchEvent(new Event('resize')); RX.run(); QM.run();
-  if (D.view === 'hud'){ if (D.ok !== false) tick(); if (D.data) QM.update(D.data); } else scrollLog();
+  if (D.view === 'hud'){ if (D.ok !== false) tick(); if (D.data) QM.update(D.data); }
+  else { scrollLog(); try{ if (typeof planciaStale !== 'undefined' && planciaStale) planciaTick(); }catch(e){} }   // HUD-FLUID-v1
   schedule();
 }
 
@@ -1650,7 +1668,10 @@ const QM = (() => {
   }
   function run(){
     const want = S.on && !reduce && D.view === 'hud' && document.visibilityState === 'visible';
-    if (want && !S.raf){ S.last = 0; const f = now => { S.raf = 0; if (!(S.on && D.view === 'hud' && document.visibilityState === 'visible')) return; draw(now, false); S.raf = requestAnimationFrame(f); };
+    if (want && !S.raf){ S.last = 0; let lastDraw = 0;   // HUD-FLUID-v1: stesso tetto del reattore, ferma dietro un pannello grande
+      const f = now => { S.raf = 0; if (!(S.on && D.view === 'hud' && document.visibilityState === 'visible')) return;
+        const bg = bgState(); if (bg < 2 && now - lastDraw >= (bg ? BG_MS : FRAME_MS)){ lastDraw = now; draw(now, false); } else if (bg === 2) S.last = 0;
+        S.raf = requestAnimationFrame(f); };
       S.raf = requestAnimationFrame(f); }
     else if (!want && S.raf){ cancelAnimationFrame(S.raf); S.raf = 0; }
     if (S.on && !want) draw(performance.now(), true);

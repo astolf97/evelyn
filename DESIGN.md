@@ -317,6 +317,8 @@ Intestazione fissa con nome e stato di Evelyn a sinistra e tre pulsanti-icona a 
 - **Do** ferma il disegno del reattore quando la plancia non si vede e con «riduci animazioni» porta i valori subito al dato giusto.
 - **Do** tieni un solo momento focale per volta: quando Evelyn pensa e risponde, il resto resta quieto.
 - **Do** usa decelerazioni morbide (cubic-bezier(.16,1,.3,1)) per gli arrivi.
+- **Do** tieni i disegni del canvas a ~60 al secondo al massimo anche sugli schermi a 120-165 Hz, rallentali (25 al secondo) quando il reattore è coperto dalla scheda del giro e fermali dietro un pannello grande (HUD-FLUID-v1).
+- **Do** raggruppa i tratti dello stesso colore in un solo percorso (tacche, connessioni della sfera, stelle): pochi stroke per fotogramma.
 
 ### Don't:
 - **Don't** mostrare dati inventati o animazioni che fingono un'attività che non c'è.
@@ -325,3 +327,5 @@ Intestazione fissa con nome e stato di Evelyn a sinistra e tre pulsanti-icona a 
 - **Don't** usare curve a rimbalzo o elastiche.
 - **Don't** scrivere l'azzurro a mano nei componenti: l'accento lo sceglie l'utente.
 - **Don't** usare shadowBlur o un gradiente nuovo per particella a ogni fotogramma nel canvas: bagliori pre-disegnati.
+- **Don't** animare all'infinito filter, box-shadow, background-position o una sfocatura sopra qualcosa che si muove: solo trasparenza (opacity) e spostamento (transform); l'alone va in uno pseudo-elemento fermo che cambia trasparenza.
+- **Don't** scrivere stili inline o variabili CSS a ogni fotogramma: solo quando il valore cambia.

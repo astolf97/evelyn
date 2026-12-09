@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hud.css?v=12">
+<link rel="stylesheet" href="hud.css?v=13">
 <style>
 /* UI-v2: vetro scuro, aurora, capsule. Colore d'accento in --cyan (lo imposta applyAccent) */
 :root{
@@ -552,7 +552,7 @@ const NN = (() => {   // UI-v2: sfera neurale 3D con segnali a cometa, anelli or
     stars = Array.from({ length:innerWidth < 600 ? 40 : 70 }, () => ({ x:Math.random(), y:Math.random(), s:Math.random() * 1.2 + .3, p:Math.random() * 6.28 }));
   }
   let K = 1;   // UI-v3: sfera piccola nell'intestazione → nodi, segnali e onda in proporzione
-  function resize(){ const dpr = Math.min(devicePixelRatio || 1, 3); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); R = Math.min(W, H) * (W < 160 ? .34 : .36); K = Math.max(.22, Math.min(1, R / 110)); }
+  function resize(){ const dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); R = Math.min(W, H) * (W < 160 ? .34 : .36); K = Math.max(.22, Math.min(1, R / 110)); }
   function glow(r, g, b){   // bagliore pre-disegnato: molto più leggero di shadowBlur
     const key = r + ',' + g + ',' + b; if (key === spriteCol && sprite) return sprite;
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -569,7 +569,13 @@ const NN = (() => {   // UI-v2: sfera neurale 3D con segnali a cometa, anelli or
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(a0); ctx.setLineDash(dash); ctx.lineDashOffset = -rot * 90;
     ctx.strokeStyle = `rgba(${r},${g},${b},${alpha})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.283); ctx.stroke(); ctx.restore();
   }
+  /* HUD-FLUID-v1 (09/12): al massimo ~60 disegni al secondo anche sugli schermi a 120-165 Hz; nella plancia da PC dietro la scheda del
+     giro va piano e dietro un pannello grande (plancia sfocata) si ferma */
+  let painted = 0;
   function frame(now){
+    const bl = document.body.classList, hold = bl.contains('fx-open') && bl.contains('v-hud'), gap = bl.contains('spot-on') ? 40 : 12.5;
+    if (hold || now - painted < gap){ if (hold) last = now; requestAnimationFrame(frame); return; }
+    painted = now;
     const dt = Math.min(50, now - last), time = (now - t0) / 1000; last = now;
     energy += (target - energy) * .045; level *= .9; for (let k = 0; k < 3; k++) col[k] += (tcol[k] - col[k]) * .07;
     rot += dt * (reduce ? .00003 : .00008 + energy * .00028); tilt = Math.sin(time * .23) * .08;
@@ -579,7 +585,10 @@ const NN = (() => {   // UI-v2: sfera neurale 3D con segnali a cometa, anelli or
     const P = nodes.map(p => proj(p, breath));
     ctx.clearRect(0, 0, W, H);
     // stelle di fondo
-    if (W >= 160) for (const s of stars){ ctx.fillStyle = `rgba(200,225,255,${.12 + .12 * Math.sin(time * .8 + s.p)})`; ctx.fillRect(s.x * W, s.y * H, s.s, s.s); }
+    // HUD-FLUID-v1: stelle in 5 gruppi di luminosità (un riempimento per gruppo invece di uno per stella)
+    if (W >= 160){ for (let q = 0; q < 5; q++){ ctx.beginPath(); let any = false;
+        for (const s of stars){ const lv = Math.min(4, Math.floor((Math.sin(time * .8 + s.p) + 1) * 2.5)); if (lv !== q) continue; ctx.rect(s.x * W, s.y * H, s.s, s.s); any = true; }
+        if (any){ ctx.fillStyle = `rgba(200,225,255,${(.12 + .12 * ((q + .5) / 2.5 - 1)).toFixed(3)})`; ctx.fill(); } } }
     // nucleo
     const cr = R * (.55 + energy * .25 + level * .3), cg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, cr * 1.6);
     cg.addColorStop(0, `rgba(${r},${g},${b},${.16 + energy * .18 + level * .2})`); cg.addColorStop(.5, `rgba(${r},${g},${b},${.05 + energy * .06})`); cg.addColorStop(1, `rgba(${r},${g},${b},0)`);
@@ -599,17 +608,21 @@ const NN = (() => {   // UI-v2: sfera neurale 3D con segnali a cometa, anelli or
     }
     // connessioni (più tenui dietro)
     ctx.lineWidth = K < .5 ? .6 : 1;
-    for (const [i, j] of edges){ const a = P[i], c = P[j], d = (2 - a[2] - c[2]) * .5; if (d < .2) continue;
-      ctx.strokeStyle = `rgba(${r},${g},${b},${.04 + d * .13 + energy * .04})`; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); }
+    // HUD-FLUID-v1: connessioni raggruppate per profondità (8 tratti invece di uno per connessione, ~400 per fotogramma)
+    for (let q = 0; q < 8; q++){ const lo = .2 + q * .225, hi = q === 7 ? 9 : lo + .225; ctx.beginPath(); let any = false;
+      for (const [i, j] of edges){ const a = P[i], c = P[j], d = (2 - a[2] - c[2]) * .5; if (d < lo || d >= hi) continue; ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); any = true; }
+      if (any){ ctx.strokeStyle = `rgba(${r},${g},${b},${(.04 + (lo + .11) * .13 + energy * .04).toFixed(3)})`; ctx.stroke(); } }
     ctx.globalCompositeOperation = 'lighter';
     // segnali a cometa
     pulses = pulses.filter(p => {
       p.t += p.v * dt;
       if (p.t >= 1){ nodes[p.b].g = 1; if (Math.random() < energy * .55) fire(p.b, 1); return false; }
       const a = P[p.a], c = P[p.b], t1 = Math.max(0, p.t - .28), x = a[0] + (c[0] - a[0]) * p.t, y = a[1] + (c[1] - a[1]) * p.t;
-      const lg = ctx.createLinearGradient(a[0] + (c[0] - a[0]) * t1, a[1] + (c[1] - a[1]) * t1, x, y);
-      lg.addColorStop(0, `rgba(${r},${g},${b},0)`); lg.addColorStop(1, `rgba(${r},${g},${b},.75)`);
-      ctx.strokeStyle = lg; ctx.lineWidth = Math.max(.8, 1.6 * K); ctx.beginPath(); ctx.moveTo(a[0] + (c[0] - a[0]) * t1, a[1] + (c[1] - a[1]) * t1); ctx.lineTo(x, y); ctx.stroke();
+      // HUD-FLUID-v1: scia in due tratti invece di un gradiente nuovo per ogni impulso a ogni fotogramma (fino a 260 impulsi)
+      const tm = (t1 + p.t) / 2, xa = a[0] + (c[0] - a[0]) * t1, ya = a[1] + (c[1] - a[1]) * t1, xm = a[0] + (c[0] - a[0]) * tm, ym = a[1] + (c[1] - a[1]) * tm;
+      ctx.lineWidth = Math.max(.8, 1.6 * K);
+      ctx.strokeStyle = `rgba(${r},${g},${b},.16)`; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xm, ym); ctx.stroke();
+      ctx.strokeStyle = `rgba(${r},${g},${b},.6)`; ctx.beginPath(); ctx.moveTo(xm, ym); ctx.lineTo(x, y); ctx.stroke();
       ctx.drawImage(sp, x - 7 * K, y - 7 * K, 14 * K, 14 * K);
       return true;
     });
@@ -2207,14 +2220,17 @@ function renderPlancia(s, c, o, q){   // UI-v3: una riga, si tocca per la situaz
   if (s && s.servizi){ const down = Object.entries(s.servizi).filter(([, v]) => v !== 'active').map(([k]) => k); add(down.length ? 'Fermi ' : 'Servizi ', down.length ? down.join(', ') : 'ok', down.length ? 'bad' : '', down.length ? 'bad' : ''); }
   el.hidden = !el.children.length;
 }
-let planciaPrimed = false;   // al primo giro dopo l'apertura non si annuncia niente (c'è già il quadro)
+let planciaPrimed = false, planciaStale = false;   // al primo giro dopo l'apertura non si annuncia niente (c'è già il quadro)
 async function planciaTick(){
   const el = $('#plancia'); const hs = hooks();
   const st = hs.find(x => /stato/i.test(x.name) && !/scheduler/i.test(x.name)), co = hs.find(x => /coda/i.test(x.name)), og = hs.find(x => /traffico|oggi/i.test(x.name));
   if (!settings.plancia || !st){ el.hidden = true; return; }
   try{
-    const [s, c, o, q] = await Promise.all([callHook(st), co ? callHook(co) : null, og ? callHook(og) : null, gwHas('situazione') ? gwAction('situazione', {}, 20000).catch(() => null) : null]);
-    renderPlancia(s, c, o, q);
+    // HUD-FLUID-v1 (09/12): nella plancia la riga di stato è nascosta e i numeri ci sono già (agente/hud): niente «stato», «coda» e «oggi»
+    // ogni 2 minuti (oggi costava in media 6 s al gateway); resta «situazione» per le cose urgenti nuove. Tornando alla conversazione si rilegge.
+    const hudOn = document.body.classList.contains('v-hud');
+    const [s, c, o, q] = await Promise.all([hudOn ? null : callHook(st), !hudOn && co ? callHook(co) : null, !hudOn && og ? callHook(og) : null, gwHas('situazione') ? gwAction('situazione', {}, 20000).catch(() => null) : null]);
+    if (hudOn) planciaStale = true; else { planciaStale = false; renderPlancia(s, c, o, q); }
     const n = q && Array.isArray(q.voci) ? q.voci.filter(v => v.prio <= 1).length : null;   // JARVIS-BRIEF-v1
     if (q && Array.isArray(q.voci)){   // JARVIS-PROACTIVE-v1: una cosa urgente nuova si dice subito (una volta), il resto resta nella plancia
       const vid = v => v.id || String(v.testo).replace(/\d+/g, '#');
@@ -2888,6 +2904,6 @@ if (transcript.length){ transcript.forEach(e => addMsg(e.k, e.t)); addMsg('tool'
 if (settings.ghToken) setTimeout(syncNow, 800);
 delete settings.pin; afterUnlock();   // PIN rimosso: si apre sempre direttamente
 </script>
-<script src="hud.js?v=12"></script>   <!-- EVELYN-HUD-v1: plancia alla Jarvis -->
+<script src="hud.js?v=13"></script>   <!-- EVELYN-HUD-v1: plancia alla Jarvis -->
 </body>
 </html>
