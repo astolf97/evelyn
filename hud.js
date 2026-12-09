@@ -58,7 +58,7 @@ function build(){
         <button type="button" role="tab" data-t="chat" id="rpTchat" aria-controls="rpChat">Chat<i class="rp-dot" aria-hidden="true"></i></button>
         <button type="button" role="tab" data-t="watch" id="rpTwatch" aria-controls="hpWatch">Da guardare<b id="watchSub"></b></button>
         <button type="button" role="tab" data-t="team" id="rpTteam" aria-controls="hpTeam">Squadra<b id="teamSub"></b></button></div>
-      <div class="rp-b" role="tabpanel" data-t="chat" id="rpChat" aria-labelledby="rpTchat"></div>
+      <div class="rp-b" role="tabpanel" data-t="chat" id="rpChat" aria-labelledby="rpTchat"><button type="button" class="rp-new" id="rpNew" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Nuovi messaggi</button></div>
       <div class="rp-b" role="tabpanel" data-t="watch" id="hpWatch" aria-labelledby="rpTwatch"><ul class="wl" id="wl"></ul></div>
       <div class="rp-b" role="tabpanel" data-t="team" id="hpTeam" aria-labelledby="rpTteam"><div class="tm" id="tm"></div></div></section>
     <section class="hp" id="hpFeed"><i class="scan"></i><h3><i class="livedot"></i>Attività<small>ultime 6 ore</small></h3><ul class="fd" id="fd"></ul></section>
@@ -571,7 +571,7 @@ function renderSys(d){
   const f = d.flusso, box = $('#syg');
   if (!f){ box.innerHTML = ''; box.appendChild(mk('p', 'hempty', 'Telemetria della macchina non disponibile.')); }
   else {
-    if (box.children.length !== SYS.length){ box.innerHTML = ''; for (const [k, lab] of SYS){ const s = mk('div', 'sp'); s.dataset.k = k; const hd = mk('header'); hd.append(mk('span', '', lab), mk('b', '', '—')); s.append(hd, mk('canvas')); box.appendChild(s); } }
+    if (box.children.length !== SYS.length){ box.innerHTML = ''; for (const [k, lab] of SYS){ const s = mk('div', 'sp'); s.dataset.k = k; s.title = lab; const hd = mk('header'); hd.append(mk('span', '', lab), mk('b', '', '—')); s.append(hd, mk('canvas')); box.appendChild(s); } }
     const m = f.minuti, lastM = m[m.length - 1] || {};
     for (const [k, , fmt, col] of SYS){
       const s = box.querySelector(`[data-k="${k}"]`), vals = m.map(x => x[k]);
@@ -581,9 +581,12 @@ function renderSys(d){
     $('#sysSub').textContent = f.eta > 150 ? `dati di ${Math.round(f.eta / 60)} min fa` : '60 minuti';
   }
   const sv = $('#svc'); sv.innerHTML = '';
-  for (const [u, s] of Object.entries(d.servizi || {})){ const e = mk('span', s === 'active' ? '' : 'down'); e.append(mk('i'), u + (s === 'active' ? '' : ` (${s})`)); sv.appendChild(e); }
+  const svs = Object.entries(d.servizi || {}), giu = svs.filter(([, s]) => s !== 'active');
+  if (svs.length && !giu.length && innerWidth >= 1100){   // HUD-NOSCROLL-v1: tutti attivi = una riga; l'elenco solo se qualcuno è fermo
+    const e = mk('span'); e.append(mk('i'), `${svs.length} servizi attivi`); e.title = svs.map(([u]) => u).join(', '); sv.appendChild(e); }
+  else for (const [u, s] of giu.concat(svs.filter(([, s]) => s === 'active'))){ const e = mk('span', s === 'active' ? '' : 'down'); e.append(mk('i'), u + (s === 'active' ? '' : ` (${s})`)); sv.appendChild(e); }
   const t = d.telefoni, ev = d.evelyn, y = $('#evy'); y.innerHTML = '';
-  if (t){ const a = mk('span'); a.append('telefoni ', mk('b', '', nf(t.online)), ' online · ', mk('b', '', nf(t.offline)), ' spenti'); y.appendChild(a); }
+  if (t){ const a = mk('span', 'tel'); a.append('telefoni ', mk('b', '', nf(t.online)), ' online · ', mk('b', '', nf(t.offline)), ' spenti'); y.appendChild(a); }
   if (ev){ const a = mk('span'); a.append('Evelyn oggi ', mk('b', '', nf(ev.risposte)), ' risposte · ', mk('b', '', nf(ev.auto)), ' azioni da sola · ', mk('b', '', '$' + nf(ev.usd, 2))); y.appendChild(a); }
 }
 /* ---------- HUD-FLEET-v1 (09/12): flotta — telefoni online, SIM per stato (ciambella) e per operatore (un pallino per SIM) ----------
@@ -611,12 +614,13 @@ function renderFleet(d){
   FL_ST.forEach(([k, lab, cls]) => { const n = sum(k); if (!n && k !== 'pronte') return; const li = mk('li', cls); li.append(mk('i'), mk('b', '', nf(n)), mk('span', '', lab)); st.appendChild(li); });
   // un pallino per SIM, per operatore (al massimo 6 righe, poi «altri»)
   const box = $('#flOps'); box.innerHTML = '';
-  let rows = ops.slice(0, 6);
-  if (ops.length > 6){ const rest = ops.slice(5), o = { label:`altri ${rest.length}` };
-    FL_ST.forEach(([k]) => { o[k] = rest.reduce((a, x) => a + (x[k] || 0), 0); }); o.tot = rest.reduce((a, x) => a + x.tot, 0); rows = ops.slice(0, 5).concat([o]); }
+  const MAXR = innerWidth < 1100 || innerHeight >= 1000 ? 6 : innerHeight >= 860 ? 5 : 4;   // HUD-NOSCROLL-v1: le colonne non scorrono
+  let rows = ops.slice(0, MAXR);
+  if (ops.length > MAXR){ const rest = ops.slice(MAXR - 1), o = { label:`altri ${rest.length}` };
+    FL_ST.forEach(([k]) => { o[k] = rest.reduce((a, x) => a + (x[k] || 0), 0); }); o.tot = rest.reduce((a, x) => a + x.tot, 0); rows = ops.slice(0, MAXR - 1).concat([o]); }
   for (let o of rows){
     const lab = !o.label || o.label === '?' ? 'senza operatore' : o.label, row = mk('div', 'fo'), nm = mk('span', 'fo-n'); nm.textContent = lab; nm.title = lab; o = Object.assign({}, o, { label:lab });
-    const dots = mk('span', 'fo-d'), max = 40;
+    const dots = mk('span', 'fo-d'), max = 30;
     let left = Math.min(max, o.tot);
     FL_ST.forEach(([k, lab, cls]) => { for (let i = 0; i < (o[k] || 0) && left > 0; i++, left--){ const p = mk('i', cls); p.title = lab; dots.appendChild(p); } });
     if (o.tot > max) dots.appendChild(mk('em', '', `+${o.tot - max}`));
@@ -636,7 +640,8 @@ function renderFleet(d){
    se non l'hai scelta tu. Sul telefono e nella vista conversazione #log resta dov'era. ---------- */
 const RP = (() => {
   const desk = matchMedia('(min-width:1100px)');
-  const S = { tab:'watch', manual:false, idleT:null, home:null, ready:false };
+  const S = { tab:'watch', manual:false, idleT:null, home:null, ready:false, away:false };
+  const inPanel = () => { const l = $('#log'); return !!(l && l.parentElement && l.parentElement.id === 'rpChat'); };
   const tabs = () => [...document.querySelectorAll('#hpRp [role="tab"]')];
   function show(t, how = 'auto'){
     if (!['chat', 'watch', 'team'].includes(t)) return;
@@ -645,7 +650,7 @@ const RP = (() => {
     p.dataset.t = t; $('#hudR') && $('#hudR').classList.toggle('chat', t === 'chat');
     tabs().forEach(b => { const on = b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.classList.remove('new'); });
     document.querySelectorAll('#hpRp .rp-b').forEach(b => { b.hidden = b.dataset.t !== t; });
-    if (t === 'chat') requestAnimationFrame(() => { const l = $('#log'); if (l && l.parentElement && l.parentElement.id === 'rpChat') l.scrollTop = l.scrollHeight; });
+    if (t === 'chat' && !S.away) requestAnimationFrame(() => { const l = $('#log'); if (inPanel()) l.scrollTop = l.scrollHeight; });
   }
   function ping(t){ const b = $('#rpT' + t); if (!b || reduce) return; b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }
   function place(){   // #log nella scheda solo da PC con la plancia aperta
@@ -661,7 +666,14 @@ const RP = (() => {
     clearTimeout(S.idleT);
     S.idleT = setTimeout(() => { if (S.tab === 'chat' && !S.manual && !$('#hpRp').contains(document.activeElement) && !$('#hudR').matches(':hover')) show('watch', 'auto'); }, 5 * 60000);
   }
+  // HUD-NOSCROLL-v1: se hai scorso in su per rileggere, un messaggio nuovo non ti riporta giù: compare «Nuovi messaggi»
+  function hold(){ if (!inPanel() || !S.away) return false; const n = $('#rpNew'); if (n) n.hidden = false; return true; }
+  function stick(){ S.away = false; const n = $('#rpNew'); if (n) n.hidden = true; }
+  function bottom(){ const l = $('#log'); stick(); if (l) l.scrollTop = l.scrollHeight; }
   function init(){
+    const log = $('#log');
+    log.addEventListener('scroll', () => { if (!inPanel()) return; S.away = log.scrollHeight - log.scrollTop - log.clientHeight > 120; if (!S.away) stick(); }, { passive:true });
+    $('#rpNew').onclick = bottom;
     tabs().forEach(b => {
       b.onclick = () => show(b.dataset.t, 'user');
       b.onkeydown = e => { const all = tabs(), i = all.indexOf(b), k = { ArrowRight:1, ArrowLeft:-1 }[e.key]; if (!k) return; e.preventDefault(); const n = all[(i + k + all.length) % all.length]; n.focus(); show(n.dataset.t, 'user'); };
@@ -673,9 +685,12 @@ const RP = (() => {
       .observe($('#log'), { childList:true });
     setTimeout(() => { S.ready = true; }, 2500);   // il benvenuto e il buongiorno dell'avvio non spostano la scheda
   }
-  return { init, show, ping, place, tab:() => S.tab };
+  return { init, show, ping, place, hold, stick, tab:() => S.tab };
 })();
 
+function fitFade(){   // HUD-NOSCROLL-v1
+  for (const id of ['cl', 'fd']){ const e = $('#' + id); if (e) e.classList.toggle('over', e.scrollHeight > e.clientHeight + 2); }
+}
 function render(d){
   D.data = d;
   try{ renderCorners(d); }catch(e){ console.warn('hud corners', e); }
@@ -690,6 +705,7 @@ function render(d){
   try{ if (FX.kind) fxRender(true); }catch(e){ console.warn('hud primo piano', e); }
   RX.set(d);
   try{ QM.update(d); }catch(e){ console.warn('hud modalità coda', e); }
+  requestAnimationFrame(fitFade);
 }
 
 /* ---------- dati dal gateway ---------- */
@@ -780,6 +796,7 @@ function setView(v){
 function hook(){
   const _addMsg = addMsg;
   addMsg = function(kind, text){
+    if (kind === 'user') try{ RP.stick(); }catch(e){}
     const el = _addMsg.apply(this, arguments);
     try{
       if (kind === 'user'){ capQ(text); focusQuestion(text); }
@@ -807,6 +824,8 @@ function hook(){
   };
   const _conf = addConfirm;
   addConfirm = function(){ const r = _conf.apply(this, arguments); try{ if (D.view === 'hud' && innerWidth < 1100) setView('chat'); else if (QM.on()) QM.snooze(QM.PAUSE); }catch(e){} return r; };   // EVELYN-QUEUE-v1: la scheda Esegui/No sta sotto il reattore nella vista intera
+  const _scroll = scrollLog;
+  scrollLog = function(){ try{ if (RP.hold()) return; }catch(e){} return _scroll.apply(this, arguments); };   // HUD-NOSCROLL-v1
   const _pulse = NN.pulse;
   NN.pulse = function(){ _pulse.apply(NN, arguments); try{ if (document.body.classList.contains('s-speaking')) RX.voice(.6); }catch(e){} };
   const _meter = meter;
@@ -1395,6 +1414,7 @@ const QM = (() => {
 let unlockedFocus = false;
 function start(){
   build(); RX.init(); hook(); buildFx(); QM.init(); RP.init();
+  let rzT = 0; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (D.data){ try{ renderFleet(D.data); }catch(e){} } fitFade(); }, 200); });
   setTimeout(() => { unlockedFocus = true; }, 1500);
   // l'app scrive document.body.className in più punti (stato, dettatura): la classe della vista si rimette subito
   new MutationObserver(() => { const b = document.body.classList; if (!b.contains('v-hud') && !b.contains('v-chat')){ b.add(D.view === 'hud' ? 'v-hud' : 'v-chat'); RX.run(); }
